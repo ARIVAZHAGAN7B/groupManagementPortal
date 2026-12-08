@@ -1,0 +1,84 @@
+services:
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-gm_root_password}
+      MYSQL_DATABASE: ${DB_NAME:-group_management_portal}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 5000
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-4}
+      JWT_SECRET: ${JWT_SECRET:-replace-with-a-strong-secret}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1d}
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: ${DB_USER:-root}
+      DB_PASSWORD: ${DB_PASSWORD:-gm_root_password}
+      DB_NAME: ${DB_NAME:-group_management_portal}
+      DB_SSL: "false"
+      DB_WAIT_FOR_CONNECTIONS: "true"
+      DB_CONNECTION_LIMIT: 12
+      DB_MAX_IDLE: 12
+      DB_IDLE_TIMEOUT_MS: 60000
+      DB_QUEUE_LIMIT: 100
+      DB_ENABLE_KEEPALIVE: "true"
+      DB_KEEPALIVE_INITIAL_DELAY_MS: 0
+      REDIS_URL: redis://redis:6379
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost}
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost}
+      COOKIE_SAME_SITE: ${COOKIE_SAME_SITE:-lax}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      COOKIE_DOMAIN: ${COOKIE_DOMAIN:-}
+      PHASE_FINALIZER_CRON_ENABLED: "true"
+      PHASE_FINALIZER_CRON: "*/15 * * * * *"
+      HOLIDAY_CACHE_TTL_MS: 300000
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    ports:
+      - "5000:5000"
+
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: ""
+    restart: unless-stopped
+    depends_on:
+      - server
+    ports:
+      - "80:80"
+
+volumes:
+  mysql_data:

@@ -89,7 +89,7 @@ export default function LeadershipManagementDesktopTable({
                     {/* Tier */}
                     <td className="px-5 py-4">
                       <AdminBadge className={getTierBadgeClass(row.group_tier)}>
-                        Tier {String(row.group_tier || "-").toUpperCase()}
+                        {String(row.group_tier || "-").toUpperCase()}
                       </AdminBadge>
                     </td>
 

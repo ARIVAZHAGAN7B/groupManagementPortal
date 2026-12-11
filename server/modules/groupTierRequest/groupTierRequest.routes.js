@@ -5,11 +5,13 @@ const controller = require("./groupTierRequest.controller");
 const validation = require("./groupTierRequest.validation");
 const { authenticate } = require("../../middlewares/auth.middleware");
 const { authorize } = require("../../middlewares/role.middleware");
+const { rateLimiters } = require("../../middlewares/rateLimit.middleware");
 
 router.post(
   "/apply",
   authenticate,
   authorize("CAPTAIN", "ADMIN", "SYSTEM_ADMIN","STUDENT"),
+  rateLimiters.writeAction,
   validation.validateApplyTierChangeRequest,
   controller.applyTierChangeRequest
 );
@@ -18,6 +20,7 @@ router.put(
   "/:requestId/decision",
   authenticate,
   authorize("ADMIN", "SYSTEM_ADMIN"),
+  rateLimiters.writeAction,
   validation.validateTierChangeDecision,
   controller.decideTierChangeRequest
 );

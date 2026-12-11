@@ -4,12 +4,14 @@ const router = express.Router();
 const controller = require("./group.controller");
 const { authenticate } = require("../../middlewares/auth.middleware");
 const { authorize } = require("../../middlewares/role.middleware");
+const { rateLimiters } = require("../../middlewares/rateLimit.middleware");
 
 /* ADMIN always, STUDENT conditionally via policy check in controller */
 router.post(
   "/",
   authenticate,
   authorize("ADMIN","SYSTEM_ADMIN","STUDENT","CAPTAIN"),
+  rateLimiters.writeAction,
   controller.createGroup
 );
 
@@ -17,6 +19,7 @@ router.post(
   "/switch",
   authenticate,
   authorize("STUDENT","CAPTAIN"),
+  rateLimiters.writeAction,
   controller.switchGroup
 );
 

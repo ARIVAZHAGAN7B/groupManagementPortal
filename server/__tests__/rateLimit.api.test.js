@@ -128,4 +128,54 @@ describe("API Rate Limiting Integration", () => {
       .send({ students: [] });
     expect(blocked.status).toBe(429);
   });
+
+  test("enforces Tier 2 heavy evaluation limit (5 / min) on POST /api/eligibility/phases/:phase_id/evaluate", async () => {
+    const adminCookie = signCookie({ userId: "RL-ADM-EVAL", role: "ADMIN", name: "Eval Admin" });
+
+    for (let i = 0; i < 5; i++) {
+      const res = await request(app)
+        .post("/api/eligibility/phases/1/evaluate")
+        .set("Cookie", [adminCookie])
+        .send({ invalid: true });
+      expect(res.status).not.toBe(429);
+      expect(res.headers["x-ratelimit-limit"]).toBe("5");
+    }
+
+    const blocked = await request(app)
+      .post("/api/eligibility/phases/1/evaluate")
+      .set("Cookie", [adminCookie])
+      .send({ invalid: true });
+    expect(blocked.status).toBe(429);
+  });
+
+  test("enforces Tier 3 write action limit (25 / min) on POST /api/join-requests/apply", async () => {
+    const studentCookie = signCookie({ userId: "RL-STU-WRITE", role: "STUDENT", name: "Write Student" });
+
+    for (let i = 0; i < 25; i++) {
+      const res = await request(app)
+        .post("/api/join-requests/apply")
+        .set("Cookie", [studentCookie])
+        .send({});
+      expect(res.status).not.toBe(429);
+      expect(res.headers["x-ratelimit-limit"]).toBe("25");
+    }
+
+    const blocked = await request(app)
+      .post("/api/join-requests/apply")
+      .set("Cookie", [studentCookie])
+      .send({});
+    expect(blocked.status).toBe(429);
+  });
+
+  test("applies Tier 4 global API baseline headers (300 / min) on general endpoints", async () => {
+    const studentCookie = signCookie({ userId: "RL-STU-GLOBAL", role: "STUDENT", name: "Global Student" });
+
+    const res = await request(app)
+      .get("/api/auth/me")
+      .set("Cookie", [studentCookie]);
+
+    expect(res.status).toBe(200);
+    expect(res.headers["x-ratelimit-limit"]).toBe("300");
+    expect(res.headers["x-ratelimit-remaining"]).toBe("299");
+  });
 });

@@ -3,6 +3,7 @@ const cookieParser = require("cookie-parser");
 const cors = require("cors");
 const path = require("path");
 const { authenticate } = require("./middlewares/auth.middleware");
+const { rateLimiters } = require("./middlewares/rateLimit.middleware");
 const env = require("./config/env");
 const { getCorsConfig } = require("./config/runtime");
 
@@ -49,6 +50,7 @@ app.use(
   })
 );
 
+app.use("/api", rateLimiters.globalApi);
 app.use("/api/auth", authRoutes);
 app.use("/api/register", registerRoutes);
 app.use("/api/groups", groupRoutes);

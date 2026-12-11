@@ -3,6 +3,7 @@ const router = express.Router();
 const controller = require("./joinRequest.controller");
 const { authenticate} = require("../../middlewares/auth.middleware");
 const { authorize } = require("../../middlewares/role.middleware");
+const { rateLimiters } = require("../../middlewares/rateLimit.middleware");
 const { validateApplyRequest, validateDecision } = require("./joinRequest.validation");
 
 // Student applies to join group
@@ -10,6 +11,7 @@ router.post(
   "/apply",
   authenticate,
   authorize("STUDENT", "CAPTAIN"),
+  rateLimiters.writeAction,
   validateApplyRequest,
   controller.applyJoinRequest
 );
@@ -20,6 +22,7 @@ router.put(
   authenticate,
   authorize("STUDENT", "CAPTAIN", "ADMIN", "SYSTEM_ADMIN"),
   validateDecision,
+  rateLimiters.writeAction,
   controller.decideJoinRequest
 );
 

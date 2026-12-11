@@ -4,6 +4,7 @@ const router = express.Router();
 const controller = require("./membership.controller");
 const { authenticate } = require("../../middlewares/auth.middleware");
 const { authorize } = require("../../middlewares/role.middleware");
+const { rateLimiters } = require("../../middlewares/rateLimit.middleware");
 const validation = require("./membership.validation");
 
 // Student join group
@@ -11,6 +12,7 @@ router.post(
   "/join/:groupId",
   authenticate,
   authorize("STUDENT"),
+  rateLimiters.writeAction,
   validation.validateJoin,
   controller.joinGroup
 );
@@ -20,6 +22,7 @@ router.post(
   "/leave",
   authenticate,
   authorize("STUDENT","CAPTAIN"),
+  rateLimiters.writeAction,
   controller.leaveGroup
 );
 

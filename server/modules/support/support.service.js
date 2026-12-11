@@ -1,4 +1,25 @@
+const { GoogleGenAI } = require('@google/genai');
 const db = require('../../config/db');
+const env = require('../../config/env');
+
+let cachedGenAiClient = null;
+let cachedGenAiKey = null;
+
+function getGenAiClient(apiKey) {
+  if (!apiKey) return null;
+  if (!cachedGenAiClient || cachedGenAiKey !== apiKey) {
+    cachedGenAiClient = new GoogleGenAI({ apiKey });
+    cachedGenAiKey = apiKey;
+  }
+  return cachedGenAiClient;
+}
+
+function getCandidateModels() {
+  const models = [env.geminiModel, env.geminiFallbackModel]
+    .map((model) => String(model || '').trim())
+    .filter(Boolean);
+  return [...new Set(models)];
+}
 
 function formatDate(d) {
   if (!d) return 'N/A';
@@ -189,65 +210,52 @@ class SupportService {
   }
 
   /**
-   * Direct integration with Google Gemini LLM API.
+   * Direct integration with Google Gemini API via @google/genai SDK.
    */
   async callGeminiApi(apiKey, systemInstruction, userMessage, conversationHistory = []) {
-    const candidateModels = [
-      'gemini-3.5-flash',
-      'gemini-3.1-flash-lite',
-      'gemini-flash-latest',
-      'gemini-3.8-flash'
-    ];
+    const client = getGenAiClient(apiKey);
+    if (!client) {
+      throw new Error('GEMINI_API_KEY is not configured');
+    }
 
+    const candidateModels = getCandidateModels();
     const contents = [];
 
     // Append prior conversational turns
     if (Array.isArray(conversationHistory)) {
       for (const turn of conversationHistory.slice(-6)) {
+        if (!turn?.text) continue;
         if (turn.sender === 'user') {
-          contents.push({ role: 'user', parts: [{ text: turn.text }] });
+          contents.push({ role: 'user', parts: [{ text: String(turn.text) }] });
         } else if (turn.sender === 'assistant' || turn.sender === 'bot') {
-          contents.push({ role: 'model', parts: [{ text: turn.text }] });
+          contents.push({ role: 'model', parts: [{ text: String(turn.text) }] });
         }
       }
     }
 
     // Append current user message
-    contents.push({ role: 'user', parts: [{ text: userMessage }] });
-
-    const payload = {
-      systemInstruction: {
-        parts: [{ text: systemInstruction }]
-      },
-      contents,
-      generationConfig: {
-        temperature: 0.3,
-        maxOutputTokens: 800
-      }
-    };
+    contents.push({ role: 'user', parts: [{ text: String(userMessage) }] });
 
     let lastError = null;
 
     for (const model of candidateModels) {
       try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
-        const response = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
+        const response = await client.models.generateContent({
+          model,
+          contents,
+          config: {
+            systemInstruction,
+            temperature: 0.3,
+            maxOutputTokens: 800,
+            abortSignal: AbortSignal.timeout(env.geminiTimeoutMs)
+          }
         });
 
-        if (response.ok) {
-          const data = await response.json();
-          const candidate = data.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (candidate) {
-            return candidate;
-          }
-        } else {
-          const errText = await response.text();
-          lastError = new Error(`Model ${model} returned ${response.status}: ${errText}`);
-          console.warn(`[SupportService] ${model} unavailable, trying next model candidate...`);
+        const text = response?.text?.trim();
+        if (text) {
+          return text;
         }
+        lastError = new Error(`Model ${model} returned empty content`);
       } catch (err) {
         lastError = err;
         console.warn(`[SupportService] Failed calling ${model}: ${err.message}`);
@@ -387,7 +395,7 @@ class SupportService {
     const userContext = await this.getUserContext(user);
     const globalContext = await this.getGlobalContext();
 
-    const apiKey = process.env.GEMINI_API_KEY?.trim();
+    const apiKey = env.geminiApiKey || process.env.GEMINI_API_KEY?.trim();
     let reply = '';
     let mode = 'DATABASE_DIRECT';
 

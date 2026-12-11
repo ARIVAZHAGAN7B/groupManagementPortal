@@ -18,5 +18,6 @@ module.exports = [
   "server/modules/teamChangeTier/teamChangeTier.schema.sql",
   "server/modules/teamTarget/teamTarget.schema.sql",
   "server/modules/activityPointsWrite/activityPointsWrite.schema.sql",
-  "server/modules/audit/audit.schema.sql"
+  "server/modules/audit/audit.schema.sql",
+  "server/modules/support/support.schema.sql"
 ];

@@ -31,6 +31,7 @@ const GroupManagementPage = lazy(() => import("./pages/groups/GroupManagementPag
 const CreateGroupPage = lazy(() => import("./pages/groups/CreateGroupPage"));
 const EditGroupPage = lazy(() => import("./pages/groups/EditGroupPage"));
 const GroupDetailsPage = lazy(() => import("./pages/groups/GroupDetailsPage"));
+const SupportTriageQueue = lazy(() => import("./pages/supportTriageQueue"));
 const SupportPage = lazy(() => import("../shared/pages/SupportPage"));
 
 const RouteFallback = () => (
@@ -88,6 +89,7 @@ const AdminRoutes = () => {
           {/* System & Support */}
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/support" element={<SupportPage />} />
+          <Route path="/support-triage" element={<SupportTriageQueue />} />
 
           {/* Backwards-compatibility redirects */}
           <Route path="/create-group" element={<Navigate to="/groups/new" replace />} />

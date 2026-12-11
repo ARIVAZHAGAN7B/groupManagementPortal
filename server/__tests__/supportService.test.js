@@ -28,7 +28,12 @@ jest.mock("@google/genai", () => ({
     models: {
       generateContent: mockGenerateContent
     }
-  }))
+  })),
+  Type: {
+    OBJECT: "OBJECT",
+    STRING: "STRING",
+    NUMBER: "NUMBER"
+  }
 }));
 
 jest.mock("../config/db", () => ({
@@ -46,7 +51,7 @@ const env = require("../config/env");
 const systemConfigService = require("../modules/systemConfig/systemConfig.service");
 const supportService = require("../modules/support/support.service");
 
-describe("SupportService (Phase 1: @google/genai + Dynamic Context)", () => {
+describe("SupportService (@google/genai + Dynamic Context)", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     env.geminiApiKey = "";
@@ -66,10 +71,19 @@ describe("SupportService (Phase 1: @google/genai + Dynamic Context)", () => {
     db.query.mockResolvedValue([[]]);
   });
 
-  test("uses @google/genai SDK with configured model when GEMINI_API_KEY is present", async () => {
+  test("uses @google/genai SDK with structured JSON schema when GEMINI_API_KEY is present", async () => {
     env.geminiApiKey = "test-gemini-key";
     mockGenerateContent.mockResolvedValueOnce({
-      text: "### Points Summary\nYou have 120 base points."
+      text: JSON.stringify({
+        category: "POINTS_DISPUTE",
+        priority: "LOW",
+        resolutionType: "AUTO_RESOLVED",
+        targetQueue: "SELF_SERVICE",
+        triageSummary: "Admin requested portal points overview.",
+        suggestedRoute: "/eligibility",
+        confidence: 0.94,
+        reply: "### Points Summary\nYou have 120 base points."
+      })
     });
 
     const result = await supportService.generateResponse(
@@ -81,9 +95,12 @@ describe("SupportService (Phase 1: @google/genai + Dynamic Context)", () => {
     expect(mockGenerateContent).toHaveBeenCalledTimes(1);
     const callArg = mockGenerateContent.mock.calls[0][0];
     expect(callArg.model).toBe("gemini-2.5-flash");
+    expect(callArg.config.responseMimeType).toBe("application/json");
     expect(callArg.config.systemInstruction).not.toContain("Phase 6");
-    expect(callArg.config.systemInstruction).toContain("between 5 and 12 members");
-    expect(result.mode).toBe("GEMINI_AI");
+    expect(callArg.config.systemInstruction).toContain("5-12 members");
+    expect(result.mode).toBe("GEMINI_TRIAGE");
+    expect(result.triage.category).toBe("POINTS_DISPUTE");
+    expect(result.triage.escalated).toBe(false);
     expect(result.reply).toContain("Points Summary");
   });
 
@@ -91,7 +108,18 @@ describe("SupportService (Phase 1: @google/genai + Dynamic Context)", () => {
     env.geminiApiKey = "test-gemini-key";
     mockGenerateContent
       .mockRejectedValueOnce(new Error("Primary overloaded"))
-      .mockResolvedValueOnce({ text: "Recovered via fallback model." });
+      .mockResolvedValueOnce({
+        text: JSON.stringify({
+          category: "GENERAL_INQUIRY",
+          priority: "LOW",
+          resolutionType: "AUTO_RESOLVED",
+          targetQueue: "SELF_SERVICE",
+          triageSummary: "General status inquiry",
+          suggestedRoute: "/support",
+          confidence: 0.9,
+          reply: "Recovered via fallback model."
+        })
+      });
 
     const result = await supportService.generateResponse(
       { userId: "USR-2", role: "ADMIN", name: "Admin Two" },
@@ -101,7 +129,7 @@ describe("SupportService (Phase 1: @google/genai + Dynamic Context)", () => {
     expect(mockGenerateContent).toHaveBeenCalledTimes(2);
     expect(mockGenerateContent.mock.calls[0][0].model).toBe("gemini-2.5-flash");
     expect(mockGenerateContent.mock.calls[1][0].model).toBe("gemini-2.5-flash-lite");
-    expect(result.mode).toBe("GEMINI_AI");
+    expect(result.mode).toBe("GEMINI_TRIAGE");
     expect(result.reply).toBe("Recovered via fallback model.");
   });
 

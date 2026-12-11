@@ -361,6 +361,7 @@ const syncStoredEligibilityPointAllocations = async (phaseId) => {
       conn
     );
     await conn.commit();
+    await cacheService.delPrefix("leaderboard:");
   } catch (error) {
     await conn.rollback();
     throw error;
@@ -538,6 +539,7 @@ const recordBasePoints = async (payload) => {
     }
 
     await conn.commit();
+    await cacheService.delPrefix("leaderboard:");
 
     const summary = await repo.getStudentBasePoints(payload.student_id, conn);
     return {
@@ -672,6 +674,7 @@ const evaluatePhaseEligibility = async (phaseId, options = {}) => {
       conn
     );
     await conn.commit();
+    await cacheService.delPrefix("leaderboard:");
   } catch (error) {
     await conn.rollback();
     throw error;
@@ -824,6 +827,7 @@ const overrideIndividualEligibility = async (phaseId, studentId, payload = {}) =
       conn
     );
     await conn.commit();
+    await cacheService.delPrefix("leaderboard:");
   } catch (error) {
     await conn.rollback();
     throw error;
@@ -921,6 +925,7 @@ const overrideGroupEligibility = async (phaseId, groupId, payload = {}) => {
       conn
     );
     await conn.commit();
+    await cacheService.delPrefix("leaderboard:");
   } catch (error) {
     await conn.rollback();
     throw error;

@@ -1,4 +1,5 @@
 const repo = require("./groupPoint.repository");
+const cacheService = require("../../utils/cacheService");
 
 const normalizeStudentId = (value) => {
   const studentId = String(value || "").trim();
@@ -97,6 +98,8 @@ const recordGroupPoint = async (payload = {}) => {
     points,
     created_at: payload.created_at || null
   });
+
+  await cacheService.delPrefix("leaderboard:");
 
   const row = await repo.getGroupPointById(groupPointId);
   if (!row) {

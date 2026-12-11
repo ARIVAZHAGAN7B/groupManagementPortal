@@ -1,6 +1,7 @@
 const repo = require("./phase.repository");
 const eligibilityService = require("../eligibility/eligibility.service");
 const membershipService = require("../membership/membership.service");
+const cacheService = require("../../utils/cacheService");
 const { broadcastEligibilityChanged, broadcastPhaseChanged } = require("../../realtime/events");
 
 const completePhaseWithEvaluation = async (phaseId, options = {}) => {
@@ -25,6 +26,11 @@ const completePhaseWithEvaluation = async (phaseId, options = {}) => {
   await membershipService.syncPendingGroupRankReviews();
 
   await repo.completePhaseEndJobByPhaseId(phaseId);
+
+  await Promise.all([
+    cacheService.delPrefix("leaderboard:"),
+    cacheService.delPrefix("phases:")
+  ]);
 
   if (!wasCompleted && options.broadcast !== false) {
     broadcastEligibilityChanged({

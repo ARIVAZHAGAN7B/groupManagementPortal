@@ -4,6 +4,7 @@ const router = express.Router();
 const controller = require("./team.controller");
 const { authenticate } = require("../../middlewares/auth.middleware");
 const { authorize } = require("../../middlewares/role.middleware");
+const { rateLimiters } = require("../../middlewares/rateLimit.middleware");
 
 router.use(authenticate);
 
@@ -64,18 +65,21 @@ router.post(
 router.post(
   "/event/:eventId",
   authorize("STUDENT", "CAPTAIN"),
+  rateLimiters.writeAction,
   controller.createTeamInEventByStudent
 );
 
 router.post(
   "/event/:eventId/individual-registration",
   authorize("STUDENT", "CAPTAIN"),
+  rateLimiters.writeAction,
   controller.registerIndividuallyInEvent
 );
 
 router.post(
   "/:id/join",
   authorize("STUDENT", "CAPTAIN"),
+  rateLimiters.writeAction,
   controller.joinTeamAsSelf
 );
 

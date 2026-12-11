@@ -150,6 +150,9 @@ const getOrSet = async (key, ttlSeconds, fetchFn) => {
   return fresh;
 };
 
+const getRedisClient = () =>
+  isRedisAvailable && redisClient?.isReady ? redisClient : null;
+
 const getStats = () => ({
   ...stats,
   memoryKeysCount: memoryStore.size,
@@ -162,6 +165,7 @@ module.exports = {
   del,
   delPrefix,
   getOrSet,
+  getRedisClient,
   getStats,
   initRedis
 };

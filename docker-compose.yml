@@ -64,6 +64,8 @@ services:
       PHASE_FINALIZER_CRON_ENABLED: "true"
       PHASE_FINALIZER_CRON: "*/15 * * * * *"
       HOLIDAY_CACHE_TTL_MS: 300000
+      RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
+      TRUST_PROXY: ${TRUST_PROXY:-1}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
     ports:
       - "5000:5000"

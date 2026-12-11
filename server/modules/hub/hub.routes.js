@@ -4,6 +4,7 @@ const router = express.Router();
 const controller = require("./hub.controller");
 const { authenticate } = require("../../middlewares/auth.middleware");
 const { authorize } = require("../../middlewares/role.middleware");
+const { rateLimiters } = require("../../middlewares/rateLimit.middleware");
 
 router.use(authenticate);
 
@@ -46,6 +47,7 @@ router.post(
 router.post(
   "/:id/join",
   authorize("STUDENT", "CAPTAIN"),
+  rateLimiters.writeAction,
   controller.joinHubAsSelf
 );
 

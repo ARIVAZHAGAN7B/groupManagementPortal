@@ -5,12 +5,14 @@ const controller = require("./eligibility.controller");
 const validation = require("./eligibility.validation");
 const { authenticate } = require("../../middlewares/auth.middleware");
 const { authorize } = require("../../middlewares/role.middleware");
+const { rateLimiters } = require("../../middlewares/rateLimit.middleware");
 
 router.use(authenticate);
 
 router.post(
   "/base-points",
   authorize("ADMIN", "SYSTEM_ADMIN"),
+  rateLimiters.writeAction,
   validation.validateRecordBasePoints,
   controller.recordBasePoints
 );
@@ -25,6 +27,7 @@ router.get(
 router.get(
   "/admin/student-overview",
   authorize("ADMIN", "SYSTEM_ADMIN"),
+  rateLimiters.adminHeavyRead,
   controller.getAdminStudentOverview
 );
 
@@ -38,6 +41,7 @@ router.get(
 router.get(
   "/leaderboards",
   authorize("STUDENT", "CAPTAIN", "ADMIN", "SYSTEM_ADMIN"),
+  rateLimiters.adminHeavyRead,
   controller.getStudentLeaderboards
 );
 
@@ -62,6 +66,7 @@ router.get(
 router.post(
   "/phases/:phase_id/evaluate",
   authorize("ADMIN", "SYSTEM_ADMIN"),
+  rateLimiters.heavyEvaluation,
   validation.validateEvaluatePhase,
   controller.evaluatePhaseEligibility
 );

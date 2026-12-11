@@ -144,16 +144,18 @@ class SupportService {
           }));
         }
       } else if (user.role === 'ADMIN' || user.role === 'SYSTEM_ADMIN') {
-        const [[{ totalUsers }]] = await db.query('SELECT count(*) as totalUsers FROM users');
-        const [[{ totalGroups }]] = await db.query("SELECT count(*) as totalGroups FROM sgroup WHERE status = 'ACTIVE'");
-        const [[{ pendingOD }]] = await db.query("SELECT count(*) as pendingOD FROM on_duty_requests WHERE admin_status = 'PENDING'");
-        const [[{ pendingJoin }]] = await db.query("SELECT count(*) as pendingJoin FROM join_requests WHERE status = 'PENDING'");
+        const [[userRows], [groupRows], [odRows], [joinRows]] = await Promise.all([
+          db.query('SELECT count(*) as totalUsers FROM users'),
+          db.query("SELECT count(*) as totalGroups FROM sgroup WHERE status = 'ACTIVE'"),
+          db.query("SELECT count(*) as pendingOD FROM on_duty_requests WHERE admin_status = 'PENDING'"),
+          db.query("SELECT count(*) as pendingJoin FROM join_requests WHERE status = 'PENDING'")
+        ]);
 
         context.adminSummary = {
-          totalUsers,
-          activeGroups: totalGroups,
-          pendingOnDutyRequests: pendingOD,
-          pendingJoinRequests: pendingJoin
+          totalUsers: userRows?.[0]?.totalUsers ?? 0,
+          activeGroups: groupRows?.[0]?.totalGroups ?? 0,
+          pendingOnDutyRequests: odRows?.[0]?.pendingOD ?? 0,
+          pendingJoinRequests: joinRows?.[0]?.pendingJoin ?? 0
         };
       }
     } catch (err) {

@@ -72,7 +72,15 @@ export default function EventOnDutySection({
   }, [teamId]);
 
   useEffect(() => {
-    loadRequests();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void loadRequests();
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [loadRequests]);
 
   const offlineRounds = useMemo(
@@ -80,7 +88,7 @@ export default function EventOnDutySection({
       (Array.isArray(event?.rounds) ? event.rounds : []).filter(
         (round) => String(round?.round_mode || "").trim().toUpperCase() === "OFFLINE"
       ),
-    [event?.rounds]
+    [event]
   );
 
   const requestsByRoundId = useMemo(

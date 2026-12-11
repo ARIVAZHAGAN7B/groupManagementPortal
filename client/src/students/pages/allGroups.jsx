@@ -243,22 +243,39 @@ export default function AllGroups() {
   }, []);
 
   useEffect(() => {
-    void loadGroups();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void loadGroups();
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [loadGroups]);
 
   useEffect(() => {
-    if (!user?.userId) return;
-    void loadRankings();
+    if (!user?.userId) return undefined;
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void loadRankings();
     void loadMyRequests();
     dispatch(loadStudentMembership({ userId: user.userId }));
-  }, [dispatch, loadMyRequests, loadRankings, user?.userId]);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [dispatch, loadMyRequests, loadRankings, user]);
+
   const refreshAll = useCallback(() => {
     void loadGroups();
     void loadRankings();
     void loadMyRequests();
     if (!user?.userId) return;
     dispatch(loadStudentMembership({ force: true, userId: user.userId }));
-  }, [dispatch, loadGroups, loadMyRequests, loadRankings, user?.userId]);
+  }, [dispatch, loadGroups, loadMyRequests, loadRankings, user]);
 
   const handleRealtimeRefresh = useDebouncedCallback(() => {
     refreshAll();
@@ -644,7 +661,7 @@ export default function AllGroups() {
         setJoinBusyGroupId(null);
       }
     },
-    [dispatch, loadGroups, loadMyRequests, resolveJoinAction, user?.userId]
+    [dispatch, loadGroups, loadMyRequests, resolveJoinAction, user]
   );
 
   const resetFilters = useCallback(() => {

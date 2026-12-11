@@ -252,7 +252,15 @@ export default function AuditLogsPage() {
   }, 350);
 
   useEffect(() => {
-    void fetchLogsPage(1, 50, emptyFilters);
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void fetchLogsPage(1, 50, emptyFilters);
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [fetchLogsPage]);
 
   // Realtime Socket listener

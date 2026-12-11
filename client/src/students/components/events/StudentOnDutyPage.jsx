@@ -37,7 +37,15 @@ export default function StudentOnDutyPage() {
   }, []);
 
   useEffect(() => {
-    load();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void load();
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [load]);
 
   const filteredRows = useMemo(() => {

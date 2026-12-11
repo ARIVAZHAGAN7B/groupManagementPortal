@@ -69,7 +69,15 @@ export default function HubDirectoryPage() {
   }, []);
 
   useEffect(() => {
-    loadBase();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void loadBase();
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [loadBase]);
 
   const myHubIdSet = useMemo(

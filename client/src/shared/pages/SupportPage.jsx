@@ -158,26 +158,16 @@ export default function SupportPage() {
     fetchSupportSuggestions().then(d => { if (d?.suggestions) setSuggestions(d.suggestions.slice(0, 5)); }).catch(() => {});
   }, [user]);
 
-  useEffect(() => {
-    if (user && messages.length === 0) {
-      setMessages([{
-        id: "welcome",
-        sender: "assistant",
-        text: `Hello **${user.name || "there"}**! 👋 I'm your **GM Portal Assistant**.\n\nI have real-time access to your:\n- 📊 Academic points and eligibility history\n- 👥 Squad leadership and team roster\n- 📅 Phase schedules (max 15-day windows)\n- 📋 OD requests and approval status\n\nPick a topic below or type your own question!`,
-        mode: "SYSTEM",
-        ts: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-      }]);
-    }
-  }, [user, messages.length]);
 
-  if (!user) return null;
 
   const canSend = input.trim().length > 0 && !loading;
 
-  const send = async (text) => {
+  const send = useCallback(async (text) => {
     const q = (text ?? input).trim();
     if (!q || loading) return;
-    const userMsg = { id: "u-" + Date.now(), sender: "user", text: q, ts: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) };
+    const now = Date.now();
+    const ts = new Date(now).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    const userMsg = { id: "u-" + now, sender: "user", text: q, ts };
     const next = [...messages, userMsg];
     setMessages(next);
     setInput("");
@@ -200,7 +190,7 @@ export default function SupportPage() {
         ts: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
       }]);
     } finally { setLoading(false); }
-  };
+  }, [input, loading, messages]);
 
   const onKey = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } };
 
@@ -214,7 +204,9 @@ export default function SupportPage() {
     }]);
   };
 
-  const isWelcome = messages.length <= 1 && messages[0]?.id?.startsWith("welcome");
+  if (!user) return null;
+
+  const isWelcome = messages.length === 0 || (messages.length <= 1 && messages[0]?.id?.startsWith("welcome"));
   const userInitial = (user.name || user.email || "U").charAt(0).toUpperCase();
 
   return (

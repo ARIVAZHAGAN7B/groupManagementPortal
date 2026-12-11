@@ -165,7 +165,7 @@ const MyGroup = () => {
   const [busy, setBusy] = useState(false);
   const [decisionBusyId, setDecisionBusyId] = useState(null);
   const [actionErr, setActionErr] = useState("");
-  const [activeTab, setActiveTab] = useState("members");
+  const [activeTabState, setActiveTab] = useState("members");
   const [eligibility, setEligibility] = useState([]);
   const [eligibilityLoading, setEligibilityLoading] = useState(false);
   const [eligibilityErr, setEligibilityErr] = useState("");
@@ -178,7 +178,7 @@ const MyGroup = () => {
   const [rankLoading, setRankLoading] = useState(false);
   const [rankSaving, setRankSaving] = useState(false);
   const [rankErr, setRankErr] = useState("");
-  const [leadershipForm, setLeadershipForm] = useState({
+  const [leadershipFormState, setLeadershipForm] = useState({
     requested_role: "",
     request_reason: ""
   });
@@ -200,7 +200,26 @@ const MyGroup = () => {
       leadershipRequests.filter(
         (row) => String(row?.group_id) === String(data?.group_id)
       ),
-    [data?.group_id, leadershipRequests]
+    [data, leadershipRequests]
+  );
+  const activeTab =
+    (!isCaptain && activeTabState === "requests") ||
+    (!canRequestLeadershipRole &&
+      currentGroupLeadershipRequests.length === 0 &&
+      activeTabState === "leadership")
+      ? "members"
+      : activeTabState;
+  const resolvedRequestedRole =
+    leadershipFormState.requested_role &&
+    missingLeadershipRoles.includes(String(leadershipFormState.requested_role).toUpperCase())
+      ? leadershipFormState.requested_role
+      : missingLeadershipRoles[0] || "";
+  const leadershipForm = useMemo(
+    () => ({
+      ...leadershipFormState,
+      requested_role: resolvedRequestedRole
+    }),
+    [leadershipFormState, resolvedRequestedRole]
   );
   const pendingLeadershipRequest = useMemo(
     () =>
@@ -221,7 +240,7 @@ const MyGroup = () => {
         userId: user.userId
       })
     );
-  }, [dispatch, user?.userId]);
+  }, [dispatch, user]);
 
   const loadGroupDetails = useCallback(async () => {
     if (!data?.group_id) {
@@ -251,17 +270,14 @@ const MyGroup = () => {
     } finally {
       setDetailsLoading(false);
     }
-  }, [data?.group_id, data?.role]);
+  }, [data]);
 
-  useEffect(() => {
-    if (!user?.userId) return;
-    dispatch(loadStudentMembership({ userId: user.userId }));
-  }, [dispatch, user?.userId]);
+  const currentGroupId = membershipHasLoaded ? data?.group_id ?? null : undefined;
+  const [prevCurrentGroupId, setPrevCurrentGroupId] = useState(undefined);
 
-  useEffect(() => {
-    if (!membershipHasLoaded) return;
-
-    if (!data?.group_id) {
+  if (membershipHasLoaded && prevCurrentGroupId !== currentGroupId) {
+    setPrevCurrentGroupId(currentGroupId);
+    if (!currentGroupId) {
       setMembers([]);
       setPending([]);
       setEligibility([]);
@@ -271,10 +287,25 @@ const MyGroup = () => {
       setRankHistory([]);
       setRankRules(null);
       setRankErr("");
-      return;
     }
+  }
 
-    void loadGroupDetails();
+  useEffect(() => {
+    if (!user?.userId) return;
+    dispatch(loadStudentMembership({ userId: user.userId }));
+  }, [dispatch, user?.userId]);
+
+  useEffect(() => {
+    if (!membershipHasLoaded || !data?.group_id) return undefined;
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void loadGroupDetails();
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [data?.group_id, loadGroupDetails, membershipHasLoaded]);
 
   const loadEligibility = useCallback(async () => {
@@ -340,7 +371,7 @@ const MyGroup = () => {
     } finally {
       setEligibilityLoading(false);
     }
-  }, [data?.group_id]);
+  }, [data]);
 
   const loadRankData = useCallback(async () => {
     if (!data?.group_id) {
@@ -374,7 +405,7 @@ const MyGroup = () => {
     } finally {
       setRankLoading(false);
     }
-  }, [data?.group_id]);
+  }, [data]);
 
   const loadLeadershipRequests = useCallback(async () => {
     if (!data?.group_id) {
@@ -403,7 +434,7 @@ const MyGroup = () => {
     } finally {
       setLeadershipLoading(false);
     }
-  }, [data?.group_id]);
+  }, [data]);
 
   const handleRealtimeRefresh = useDebouncedCallback(() => {
     void load();
@@ -432,47 +463,43 @@ const MyGroup = () => {
   );
 
   useEffect(() => {
-    if (activeTab !== "eligibility" || !data?.group_id) return;
-    loadEligibility();
+    if (activeTab !== "eligibility" || !data?.group_id) return undefined;
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void loadEligibility();
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [activeTab, data?.group_id, loadEligibility]);
 
   useEffect(() => {
-    if (activeTab !== "leadership" || !data?.group_id) return;
-    loadLeadershipRequests();
+    if (activeTab !== "leadership" || !data?.group_id) return undefined;
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void loadLeadershipRequests();
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [activeTab, data?.group_id, loadLeadershipRequests]);
 
   useEffect(() => {
-    if (activeTab !== "rank" || !data?.group_id) return;
-    loadRankData();
-  }, [activeTab, data?.group_id, loadRankData]);
-
-  useEffect(() => {
-    if (!isCaptain && activeTab === "requests") {
-      setActiveTab("members");
-    }
-  }, [activeTab, isCaptain]);
-
-  useEffect(() => {
-    if (!canRequestLeadershipRole && currentGroupLeadershipRequests.length === 0 && activeTab === "leadership") {
-      setActiveTab("members");
-    }
-  }, [activeTab, canRequestLeadershipRole, currentGroupLeadershipRequests.length]);
-
-  useEffect(() => {
-    setLeadershipForm((prev) => {
-      if (
-        prev.requested_role &&
-        missingLeadershipRoles.includes(String(prev.requested_role).toUpperCase())
-      ) {
-        return prev;
+    if (activeTab !== "rank" || !data?.group_id) return undefined;
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void loadRankData();
       }
-
-      return {
-        ...prev,
-        requested_role: missingLeadershipRoles[0] || ""
-      };
     });
-  }, [missingLeadershipRoles]);
+    return () => {
+      active = false;
+    };
+  }, [activeTab, data?.group_id, loadRankData]);
 
   const onLeave = async () => {
     if (!data?.group_id) return;

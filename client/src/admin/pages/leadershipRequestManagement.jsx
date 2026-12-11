@@ -74,7 +74,15 @@ export default function LeadershipRequestManagement() {
   }, [debouncedGroupFilter, debouncedQ, debouncedRequestedRoleFilter]);
 
   useEffect(() => {
-    void load();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void load();
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [load]);
   const handleRealtimeRefresh = useDebouncedCallback(() => {
     void load();

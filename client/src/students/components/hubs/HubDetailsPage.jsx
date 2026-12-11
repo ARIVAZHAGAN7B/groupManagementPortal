@@ -81,7 +81,15 @@ export default function HubDetailsPage() {
   }, [id]);
 
   useEffect(() => {
-    load();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void load();
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [load]);
 
   if (loading) {

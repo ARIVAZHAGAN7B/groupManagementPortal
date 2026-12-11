@@ -292,7 +292,15 @@ export default function OnDutyManagement() {
   }, []);
 
   useEffect(() => {
-    void loadEvents();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void loadEvents();
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [loadEvents]);
 
   useEffect(() => {
@@ -310,7 +318,15 @@ export default function OnDutyManagement() {
   }, [eventFilter, search, setSearchParams, statusFilter]);
 
   useEffect(() => {
-    void loadRequests();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void loadRequests();
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [loadRequests]);
 
   const {

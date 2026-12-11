@@ -61,7 +61,15 @@ export default function ScopedTeamDirectoryPage() {
   }, [scope.pluralLower, scope.teamType]);
 
   useEffect(() => {
-    loadBase();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void loadBase();
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [loadBase]);
 
   const myTeamIdSet = useMemo(

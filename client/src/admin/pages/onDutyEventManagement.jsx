@@ -360,7 +360,15 @@ function OnDutyEventManagement() {
   }, []);
 
   useEffect(() => {
-    loadEvents();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void loadEvents();
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [loadEvents]);
 
   const handleSelectEvent = useCallback(
@@ -387,12 +395,20 @@ function OnDutyEventManagement() {
 
   useEffect(() => {
     const eventId = Number(searchParams.get("eventId"));
-    if (!eventId || selectedEvent || events.length === 0) return;
+    if (!eventId || selectedEvent || events.length === 0) return undefined;
 
     const matchedEvent = events.find((event) => Number(event.event_id) === eventId);
-    if (matchedEvent) {
-      void handleSelectEvent(matchedEvent);
-    }
+    if (!matchedEvent) return undefined;
+
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void handleSelectEvent(matchedEvent);
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [events, handleSelectEvent, searchParams, selectedEvent]);
 
   const handleBackToEvents = useCallback(() => {

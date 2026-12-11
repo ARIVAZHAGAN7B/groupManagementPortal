@@ -58,7 +58,15 @@ export default function ScopedTeamMembershipsPage() {
   }, [scope.pluralLower, scope.teamType]);
 
   useEffect(() => {
-    load();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void load();
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [load]);
 
   const distinctRoleCount = useMemo(

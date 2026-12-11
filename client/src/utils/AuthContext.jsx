@@ -82,7 +82,15 @@ export const AuthProvider = ({ children }) => {
   };
 
   useEffect(() => {
-    refreshUser();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void refreshUser();
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {

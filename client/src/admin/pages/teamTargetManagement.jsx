@@ -172,7 +172,15 @@ export default function TeamTargetManagement() {
   }, [statusFilter]);
 
   useEffect(() => {
-    loadTargets();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void loadTargets();
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [loadTargets]);
 
   const eventRows = useMemo(

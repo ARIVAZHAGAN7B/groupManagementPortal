@@ -51,7 +51,15 @@ export default function StudentEventsDirectoryPage() {
   }, []);
 
   useEffect(() => {
-    load();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void load();
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [load]);
 
   const categoryOptions = useMemo(

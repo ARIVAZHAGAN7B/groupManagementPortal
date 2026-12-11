@@ -83,7 +83,15 @@ export default function StudentEventGroupDetailsPage() {
   }, [eventId, groupId]);
 
   useEffect(() => {
-    load();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void load();
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [load]);
 
   useRealtimeEvents(

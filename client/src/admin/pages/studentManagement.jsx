@@ -39,7 +39,15 @@ export default function StudentManagement() {
   };
 
   useEffect(() => {
-    load();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void load();
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const yearOptions = useMemo(

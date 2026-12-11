@@ -50,7 +50,7 @@ export default function TeamRequestsPage() {
   const isGroupCaptain = normalizeValue(currentGroup?.role) === "CAPTAIN";
   const currentGroupLabel = currentGroup?.group_name || currentGroup?.group_code || "Your group";
 
-  const [activeTab, setActiveTab] = useState("my");
+  const [activeTabState, setActiveTab] = useState("my");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [groupInboxError, setGroupInboxError] = useState("");
@@ -164,7 +164,7 @@ export default function TeamRequestsPage() {
     } finally {
       setLoadingGroupInbox(false);
     }
-  }, [currentGroup?.group_id, isGroupCaptain]);
+  }, [currentGroup, isGroupCaptain]);
 
   const loadEventInbox = useCallback(async (teamId) => {
     if (!teamId) {
@@ -195,21 +195,34 @@ export default function TeamRequestsPage() {
   }, []);
 
   useEffect(() => {
-    void loadBase();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void loadBase();
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [loadBase]);
   useEffect(() => {
-    void loadGroupInbox();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void loadGroupInbox();
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [loadGroupInbox]);
-  useEffect(() => {
-    if (activeTab === "event" && selectedTeamId) void loadEventInbox(selectedTeamId);
-  }, [activeTab, loadEventInbox, selectedTeamId]);
 
   const refreshAll = useCallback(() => {
     void loadBase();
     void loadGroupInbox();
     if (selectedTeamId) void loadEventInbox(selectedTeamId);
     if (user?.userId) void dispatch(loadStudentMembership({ force: true, userId: user.userId }));
-  }, [dispatch, loadBase, loadEventInbox, loadGroupInbox, selectedTeamId, user?.userId]);
+  }, [dispatch, loadBase, loadEventInbox, loadGroupInbox, selectedTeamId, user]);
 
   const handleRealtimeRefresh = useDebouncedCallback(() => {
     refreshAll();
@@ -337,9 +350,22 @@ export default function TeamRequestsPage() {
     ],
     [captainTeams.length, currentGroup?.group_id, isGroupCaptain]
   );
+  const activeTab = requestTabs.some((tab) => tab.key === activeTabState)
+    ? activeTabState
+    : "my";
+
   useEffect(() => {
-    if (!requestTabs.some((tab) => tab.key === activeTab)) setActiveTab("my");
-  }, [activeTab, requestTabs]);
+    if (activeTab !== "event" || !selectedTeamId) return undefined;
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void loadEventInbox(selectedTeamId);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [activeTab, loadEventInbox, selectedTeamId]);
 
   const canResetFilters =
     activeTab === "my"

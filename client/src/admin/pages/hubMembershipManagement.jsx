@@ -106,7 +106,15 @@ export default function HubMembershipManagement() {
   }, [limit, page, statusFilter]);
 
   useEffect(() => {
-    void loadMemberships();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void loadMemberships();
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [loadMemberships]);
 
   useRealtimeEvents(REALTIME_EVENTS.TEAM_MEMBERSHIPS, () => {

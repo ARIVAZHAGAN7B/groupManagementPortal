@@ -230,9 +230,17 @@ export default function GroupDetailsPage() {
   }, [id]);
 
   useEffect(() => {
-    loadAll();
-    loadPending();
-    loadPendingLeadership();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void loadAll();
+    void loadPending();
+    void loadPendingLeadership();
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [loadAll, loadPending, loadPendingLeadership]);
 
   useRealtimeEvents(

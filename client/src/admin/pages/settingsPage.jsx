@@ -438,7 +438,15 @@ export default function SettingsPage() {
   }, [loadHolidays, loadPhase, loadPolicy]);
 
   useEffect(() => {
-    loadAll();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void loadAll();
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [loadAll]);
 
   const policyIsDirty = useMemo(

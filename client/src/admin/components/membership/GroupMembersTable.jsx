@@ -284,11 +284,7 @@ export default function GroupMembersTable({
   const firstVisibleRow = rows.length === 0 ? 0 : (currentPage - 1) * rowsPerPage + 1;
   const lastVisibleRow = Math.min(rows.length, currentPage * rowsPerPage);
 
-  useEffect(() => {
-    setPage((prev) => Math.min(prev, pageCount));
-  }, [pageCount]);
-
-  useEffect(() => {
+  const highlightedPage = useMemo(() => {
     const highlightedIndex = rows.findIndex((member) => {
       if (
         highlightMembershipId !== null &&
@@ -307,11 +303,23 @@ export default function GroupMembersTable({
       return false;
     });
 
-    if (highlightedIndex === -1) return;
-
-    const nextPage = Math.floor(highlightedIndex / rowsPerPage) + 1;
-    setPage((prev) => (prev === nextPage ? prev : nextPage));
+    if (highlightedIndex === -1) return null;
+    return Math.floor(highlightedIndex / rowsPerPage) + 1;
   }, [highlightMembershipId, highlightStudentId, rows, rowsPerPage]);
+
+  const highlightSyncKey = highlightedPage
+    ? `${highlightMembershipId ?? ""}:${highlightStudentId ?? ""}:${highlightedPage}`
+    : "";
+  const [prevHighlightSyncKey, setPrevHighlightSyncKey] = useState("");
+
+  if (highlightSyncKey && prevHighlightSyncKey !== highlightSyncKey) {
+    setPrevHighlightSyncKey(highlightSyncKey);
+    if (page !== highlightedPage) {
+      setPage(highlightedPage);
+    }
+  } else if (page > pageCount) {
+    setPage(pageCount);
+  }
 
   const changeRole = async (membershipId, role) => {
     setSavingId(membershipId);

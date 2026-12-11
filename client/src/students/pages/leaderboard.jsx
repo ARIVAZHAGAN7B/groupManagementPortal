@@ -109,7 +109,15 @@ export default function LeaderboardPage() {
   }, []);
 
   useEffect(() => {
-    load({ phaseId: selectedPhaseId, tier: selectedTier });
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void load({ phaseId: selectedPhaseId, tier: selectedTier });
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [load, selectedPhaseId, selectedTier]);
 
   useRealtimeEvents(

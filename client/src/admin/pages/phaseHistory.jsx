@@ -82,7 +82,15 @@ export default function PhaseHistory() {
   };
 
   useEffect(() => {
-    loadPhaseHistory();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void loadPhaseHistory();
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   useRealtimeEvents(REALTIME_EVENTS.PHASE, () => {

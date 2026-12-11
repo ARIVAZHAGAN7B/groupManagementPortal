@@ -190,7 +190,15 @@ export default function StudentManagementDetail() {
   }, [studentId]);
 
   useEffect(() => {
-    load();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void load();
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [load]);
 
   const student = profile?.student || null;
@@ -200,7 +208,7 @@ export default function StudentManagementDetail() {
   const allNetworkMemberships = profile?.team_memberships?.all || [];
   const phaseTimeline = useMemo(
     () => (Array.isArray(profile?.phase_timeline) ? profile.phase_timeline : []),
-    [profile?.phase_timeline]
+    [profile]
   );
   const basePointHistory = profile?.base_points?.history || [];
   const phaseLabelCounts = useMemo(() => {
@@ -229,7 +237,7 @@ export default function StudentManagementDetail() {
         ) : null}
       </div>
     ),
-    [currentGroup?.group_tier, student?.student_id, summary?.this_phase_eligibility?.phase_name]
+    [currentGroup, student, summary]
   );
 
   const heroActions = (

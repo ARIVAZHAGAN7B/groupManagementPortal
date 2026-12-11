@@ -292,12 +292,20 @@ export default function EventDetailsPage() {
   }, [id]);
 
   useEffect(() => {
-    load();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void load();
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [load]);
 
   const rounds = useMemo(
     () => (Array.isArray(event?.rounds) ? event.rounds : []),
-    [event?.rounds]
+    [event]
   );
   const isIndividualRegistration =
     String(event?.registration_mode || "TEAM").toUpperCase() === "INDIVIDUAL";

@@ -161,8 +161,16 @@ export default function AdminDashboard() {
   );
 
   useEffect(() => {
-    if (!user?.userId) return;
-    void loadDashboard();
+    if (!user?.userId) return undefined;
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void loadDashboard();
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [loadDashboard, user?.userId]);
 
   const refreshAll = useCallback(() => {

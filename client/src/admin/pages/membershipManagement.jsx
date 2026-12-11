@@ -81,7 +81,15 @@ export default function MembershipManagement() {
   }, [limit, page, roleFilter, statusFilter]);
 
   useEffect(() => {
-    void loadMemberships();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void loadMemberships();
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [loadMemberships]);
 
   useRealtimeEvents(REALTIME_EVENTS.MEMBERSHIPS, () => {
@@ -105,15 +113,12 @@ export default function MembershipManagement() {
     [rows]
   );
 
-  useEffect(() => {
-    if (yearFilter === "ALL") return;
-    if (yearOptions.includes(yearFilter)) return;
-    setYearFilter("ALL");
-  }, [yearFilter, yearOptions]);
+  const activeYearFilter =
+    yearFilter === "ALL" || yearOptions.includes(yearFilter) ? yearFilter : "ALL";
 
   const filteredRows = useMemo(
-    () => filterMembershipRows(rows, { query, roleFilter, statusFilter, yearFilter }),
-    [rows, query, roleFilter, statusFilter, yearFilter]
+    () => filterMembershipRows(rows, { query, roleFilter, statusFilter, yearFilter: activeYearFilter }),
+    [activeYearFilter, query, roleFilter, rows, statusFilter]
   );
 
   const statCards = useMemo(() => buildMembershipStatCards(rows), [rows]);
@@ -213,7 +218,7 @@ export default function MembershipManagement() {
           setStatusFilter={handleStatusFilterChange}
           setYearFilter={setYearFilter}
           statusFilter={statusFilter}
-          yearFilter={yearFilter}
+          yearFilter={activeYearFilter}
           yearOptions={yearOptions}
         />
 

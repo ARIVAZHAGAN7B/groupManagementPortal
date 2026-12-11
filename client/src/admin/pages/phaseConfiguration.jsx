@@ -99,7 +99,15 @@ export default function PhaseConfiguration() {
   };
 
   useEffect(() => {
-    loadPhaseConfiguration();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void loadPhaseConfiguration();
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   useRealtimeEvents(REALTIME_EVENTS.PHASE, () => {

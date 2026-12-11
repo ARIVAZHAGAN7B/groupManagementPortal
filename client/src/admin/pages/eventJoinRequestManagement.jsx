@@ -140,15 +140,41 @@ export default function EventJoinRequestManagement() {
   };
 
   useEffect(() => {
-    loadEventsAndSelect();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void loadEventsAndSelect();
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
-    if (selectedEventId) loadTeamsForEvent(selectedEventId);
+    if (!selectedEventId) return undefined;
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void loadTeamsForEvent(selectedEventId);
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [selectedEventId]);
 
   useEffect(() => {
-    if (selectedTeamId) loadPending(selectedTeamId);
+    if (!selectedTeamId) return undefined;
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void loadPending(selectedTeamId);
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [selectedTeamId]);
 
   useRealtimeEvents(REALTIME_EVENTS.EVENT_JOIN_REQUESTS, (payload) => {

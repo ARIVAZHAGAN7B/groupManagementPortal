@@ -55,8 +55,8 @@ describe("SupportService (@google/genai + Dynamic Context)", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     env.geminiApiKey = "";
-    env.geminiModel = "gemini-2.5-flash";
-    env.geminiFallbackModel = "gemini-2.5-flash-lite";
+    env.geminiModel = "gemini-3.5-flash";
+    env.geminiFallbackModel = "gemini-3.5-flash-lite";
     process.env.GEMINI_API_KEY = "";
 
     systemConfigService.getOperationalPolicy.mockResolvedValue({
@@ -94,7 +94,7 @@ describe("SupportService (@google/genai + Dynamic Context)", () => {
 
     expect(mockGenerateContent).toHaveBeenCalledTimes(1);
     const callArg = mockGenerateContent.mock.calls[0][0];
-    expect(callArg.model).toBe("gemini-2.5-flash");
+    expect(callArg.model).toBe("gemini-3.5-flash");
     expect(callArg.config.responseMimeType).toBe("application/json");
     expect(callArg.config.systemInstruction).not.toContain("Phase 6");
     expect(callArg.config.systemInstruction).toContain("5-12 members");
@@ -127,8 +127,8 @@ describe("SupportService (@google/genai + Dynamic Context)", () => {
     );
 
     expect(mockGenerateContent).toHaveBeenCalledTimes(2);
-    expect(mockGenerateContent.mock.calls[0][0].model).toBe("gemini-2.5-flash");
-    expect(mockGenerateContent.mock.calls[1][0].model).toBe("gemini-2.5-flash-lite");
+    expect(mockGenerateContent.mock.calls[0][0].model).toBe("gemini-3.5-flash");
+    expect(mockGenerateContent.mock.calls[1][0].model).toBe("gemini-3.5-flash-lite");
     expect(result.mode).toBe("GEMINI_TRIAGE");
     expect(result.reply).toBe("Recovered via fallback model.");
   });

@@ -124,7 +124,7 @@ module.exports = {
   rateLimitEnabled: parseOptionalBooleanEnv("RATE_LIMIT_ENABLED", true),
   trustProxy: parseTrustProxyEnv("TRUST_PROXY", 1),
   geminiApiKey: readOptionalEnv("GEMINI_API_KEY"),
-  geminiModel: readOptionalEnv("GEMINI_MODEL") || "gemini-2.5-flash",
-  geminiFallbackModel: readOptionalEnv("GEMINI_FALLBACK_MODEL") || "gemini-2.5-flash-lite",
+  geminiModel: readOptionalEnv("GEMINI_MODEL") || "gemini-3.5-flash",
+  geminiFallbackModel: readOptionalEnv("GEMINI_FALLBACK_MODEL") || "gemini-3.5-flash-lite",
   geminiTimeoutMs: parseOptionalPositiveIntEnv("GEMINI_TIMEOUT_MS", 10000)
 };

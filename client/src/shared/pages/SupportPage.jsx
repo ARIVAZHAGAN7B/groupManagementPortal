@@ -1,5 +1,10 @@
 ﻿import React, { useState, useEffect, useRef, useCallback } from "react";
-import { sendSupportChatMessage, fetchSupportSuggestions } from "../../service/support.api";
+import { useNavigate } from "react-router-dom";
+import {
+  sendSupportChatMessage,
+  fetchSupportSuggestions,
+  fetchMySupportTickets
+} from "../../service/support.api";
 import { useAuth } from "../../utils/useAuth";
 import RichMarkdownRenderer from "../components/support/RichMarkdownRenderer";
 
@@ -75,7 +80,7 @@ const PROMPT_CARDS = [
 /* ─── Mode Badge ───────────────────────────────────────────────────────────── */
 function ModeBadge({ mode }) {
   if (!mode || mode === "SYSTEM") return null;
-  const isAI = mode === "GEMINI_AI";
+  const isAI = mode === "GEMINI_AI" || mode === "GEMINI_TRIAGE";
   return (
     <span className={`inline-flex items-center gap-1 text-[10px] font-semibold tracking-wide px-2 py-0.5 rounded-full border ${
       isAI
@@ -83,11 +88,49 @@ function ModeBadge({ mode }) {
         : "bg-emerald-50 text-emerald-700 border-emerald-200"
     }`}>
       {isAI ? (
-        <><RobotIcon size={10} className="text-slate-500" /> AI</>
+        <><RobotIcon size={10} className="text-slate-500" /> AI Triage</>
       ) : (
         <><span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block" /> Live DB</>
       )}
     </span>
+  );
+}
+
+const PRIORITY_STYLES = {
+  URGENT: "bg-rose-50 text-rose-700 border-rose-200",
+  HIGH: "bg-amber-50 text-amber-700 border-amber-200",
+  MEDIUM: "bg-sky-50 text-sky-700 border-sky-200",
+  LOW: "bg-slate-100 text-slate-600 border-slate-200"
+};
+
+function TriageBadges({ triage, onNavigate }) {
+  if (!triage) return null;
+  const categoryLabel = String(triage.category || "GENERAL_INQUIRY").replace(/_/g, " ");
+  const priorityStyle = PRIORITY_STYLES[triage.priority] || PRIORITY_STYLES.LOW;
+
+  return (
+    <div className="flex flex-wrap items-center gap-1.5 pt-1">
+      <span className="inline-flex items-center text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+        {categoryLabel}
+      </span>
+      <span className={`inline-flex items-center text-[10px] font-semibold px-2 py-0.5 rounded-full border ${priorityStyle}`}>
+        {triage.priority}
+      </span>
+      {triage.escalated && triage.ticketCode && (
+        <span className="inline-flex items-center text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+          Ticket #{triage.ticketCode} · {triage.targetQueue}
+        </span>
+      )}
+      {triage.suggestedRoute && triage.suggestedRoute !== "/support" && (
+        <button
+          type="button"
+          onClick={() => onNavigate(triage.suggestedRoute)}
+          className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition-colors"
+        >
+          Open {triage.suggestedRoute} →
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -131,6 +174,7 @@ function TypingDots() {
    ───────────────────────────────────────────────────────────────────────────── */
 export default function SupportPage() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [messages, setMessages] = useState(() => {
     try { const s = sessionStorage.getItem(STORAGE_KEY); if (s) return JSON.parse(s); } catch { /* ignore storage read errors */ }
     return [];
@@ -138,6 +182,8 @@ export default function SupportPage() {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [suggestions, setSuggestions] = useState([]);
+  const [myTickets, setMyTickets] = useState([]);
+  const [showTickets, setShowTickets] = useState(false);
   const [focused, setFocused] = useState(false);
 
   const bottomRef = useRef(null);
@@ -153,9 +199,32 @@ export default function SupportPage() {
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, loading]);
   useEffect(() => { try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify(messages)); } catch { /* ignore storage write errors */ } }, [messages]);
 
+  const refreshMyTickets = useCallback(() => {
+    fetchMySupportTickets()
+      .then((data) => {
+        if (Array.isArray(data?.tickets)) {
+          setMyTickets(data.tickets);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   useEffect(() => {
     if (!user) return;
-    fetchSupportSuggestions().then(d => { if (d?.suggestions) setSuggestions(d.suggestions.slice(0, 5)); }).catch(() => {});
+    let active = true;
+    fetchSupportSuggestions()
+      .then((d) => {
+        if (active && d?.suggestions) setSuggestions(d.suggestions.slice(0, 5));
+      })
+      .catch(() => {});
+    fetchMySupportTickets()
+      .then((data) => {
+        if (active && Array.isArray(data?.tickets)) setMyTickets(data.tickets);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
   }, [user]);
 
 
@@ -179,8 +248,12 @@ export default function SupportPage() {
         id: "b-" + Date.now(), sender: "assistant",
         text: res?.reply ?? "I couldn't process that right now.",
         mode: res?.mode ?? "DATABASE_DIRECT",
+        triage: res?.triage ?? null,
         ts: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
       }]);
+      if (res?.triage?.escalated) {
+        refreshMyTickets();
+      }
       if (res?.suggestions?.length) setSuggestions(res.suggestions.slice(0, 5));
     } catch {
       setMessages(p => [...p, {
@@ -190,7 +263,7 @@ export default function SupportPage() {
         ts: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
       }]);
     } finally { setLoading(false); }
-  }, [input, loading, messages]);
+  }, [input, loading, messages, refreshMyTickets]);
 
   const onKey = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } };
 
@@ -208,6 +281,8 @@ export default function SupportPage() {
 
   const isWelcome = messages.length === 0 || (messages.length <= 1 && messages[0]?.id?.startsWith("welcome"));
   const userInitial = (user.name || user.email || "U").charAt(0).toUpperCase();
+  const isAdminUser = user.role === "ADMIN" || user.role === "SYSTEM_ADMIN";
+  const openTicketCount = myTickets.filter((t) => t.status !== "RESOLVED").length;
 
   return (
     <div className="flex flex-col" style={{ height: "calc(100vh - 64px)" }}>
@@ -221,12 +296,12 @@ export default function SupportPage() {
             <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-400 border-2 border-white shadow" />
           </div>
           <div>
-            <p className="text-sm font-bold text-slate-900 leading-snug">GM Portal Assistant</p>
+            <p className="text-sm font-bold text-slate-900 leading-snug">GM Support Triage</p>
             <div className="flex items-center gap-2 mt-0.5">
               {/* AI badge — grey */}
               <span className="inline-flex items-center gap-1.5 bg-slate-800 text-white text-[10px] font-bold tracking-widest uppercase px-2.5 py-0.5 rounded-full">
                 <RobotIcon size={10} className="text-slate-300" />
-                AI Support
+                AI Triage
               </span>
               <span className="flex items-center gap-1 text-[10px] text-emerald-600 font-semibold">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
@@ -236,17 +311,89 @@ export default function SupportPage() {
           </div>
         </div>
 
-        {/* New Chat */}
-        <button
-          onClick={newChat}
-          className="group flex items-center gap-2 text-xs font-semibold text-slate-500 hover:text-slate-800 bg-slate-50 hover:bg-slate-100 border border-slate-200 hover:border-slate-300 px-3.5 py-2 rounded-xl transition-all duration-150 shadow-sm"
-        >
-          <svg className="w-3.5 h-3.5 group-hover:rotate-90 transition-transform duration-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-            <path d="M12 5v14M5 12h14" />
-          </svg>
-          New chat
-        </button>
+        {/* Actions */}
+        <div className="flex items-center gap-2">
+          {isAdminUser && (
+            <button
+              type="button"
+              onClick={() => navigate("/support-triage")}
+              className="flex items-center gap-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-3 py-2 rounded-xl transition-all"
+            >
+              Admin Triage Queue
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setShowTickets((v) => !v)}
+            className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 bg-slate-50 hover:bg-slate-100 border border-slate-200 px-3 py-2 rounded-xl transition-all"
+          >
+            My Tickets {openTicketCount > 0 ? `(${openTicketCount})` : ""}
+          </button>
+          <button
+            onClick={newChat}
+            className="group flex items-center gap-2 text-xs font-semibold text-slate-500 hover:text-slate-800 bg-slate-50 hover:bg-slate-100 border border-slate-200 hover:border-slate-300 px-3.5 py-2 rounded-xl transition-all duration-150 shadow-sm"
+          >
+            <svg className="w-3.5 h-3.5 group-hover:rotate-90 transition-transform duration-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            New chat
+          </button>
+        </div>
       </div>
+
+      {/* ── MY TICKETS DRAWER ──────────────────────────────────────────────── */}
+      {showTickets && (
+        <div className="shrink-0 bg-slate-50 border-b border-slate-200 px-5 sm:px-8 py-3 max-h-56 overflow-y-auto">
+          <div className="max-w-4xl mx-auto">
+            <div className="flex items-center justify-between mb-2">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                Escalated Support Tickets ({myTickets.length})
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowTickets(false)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Close
+              </button>
+            </div>
+            {myTickets.length === 0 ? (
+              <p className="text-xs text-slate-500 py-2">
+                No escalated tickets yet. Informational queries are auto-resolved immediately.
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {myTickets.map((t) => (
+                  <div key={t.ticketId} className="bg-white border border-slate-200 rounded-xl p-3 text-xs flex flex-col gap-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-bold text-slate-800">
+                        #{t.ticketCode} · {String(t.category || "").replace(/_/g, " ")}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold">
+                          {t.targetQueue}
+                        </span>
+                        <span className={`px-2 py-0.5 rounded-full font-semibold border ${PRIORITY_STYLES[t.priority] || PRIORITY_STYLES.LOW}`}>
+                          {t.priority}
+                        </span>
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">
+                          {t.status}
+                        </span>
+                      </div>
+                    </div>
+                    <p className="text-slate-600">{t.triageSummary}</p>
+                    {t.resolutionNote && (
+                      <p className="text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-lg px-2.5 py-1.5 mt-1">
+                        <strong>Admin Note:</strong> {t.resolutionNote}
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* ══ CANVAS ══════════════════════════════════════════════════════════ */}
       <div className="flex-1 overflow-y-auto bg-slate-50">
@@ -335,9 +482,10 @@ export default function SupportPage() {
                     )}
 
                     {/* Meta */}
-                    <div className={`flex items-center gap-2 px-1 ${isUser ? "flex-row-reverse" : ""}`}>
+                    <div className={`flex flex-wrap items-center gap-2 px-1 ${isUser ? "flex-row-reverse" : ""}`}>
                       <span className="text-[10px] text-slate-400">{m.ts}</span>
                       {!isUser && <ModeBadge mode={m.mode} />}
+                      {!isUser && <TriageBadges triage={m.triage} onNavigate={navigate} />}
                       <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-150">
                         <CopyBtn text={m.text} />
                       </div>

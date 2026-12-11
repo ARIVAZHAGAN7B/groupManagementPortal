@@ -9,14 +9,12 @@ import {
 } from "../ui/AdminFilterControls";
 
 export default function TeamMembershipManagementFilters({
-  filteredCount,
   query,
   scopeConfig,
   setQuery,
   setStatusFilter,
   statusFilter,
-  statusOptions,
-  totalCount
+  statusOptions
 }) {
   return (
     <AdminFilterBar>

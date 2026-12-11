@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
 const RULE_LABELS = {
   LOYALTY: "Loyalty",
@@ -97,11 +97,9 @@ export default function MyGroupRankSection({
     [rankRules]
   );
 
-  const [draftRules, setDraftRules] = useState({});
-
-  useEffect(() => {
+  const buildDraftRules = (rules) => {
     const nextDraft = {};
-    effectiveRules.forEach((rule) => {
+    rules.forEach((rule) => {
       const ruleCode = String(rule?.rule_code || "").toUpperCase();
       if (!ruleCode) return;
       nextDraft[ruleCode] = {
@@ -111,8 +109,16 @@ export default function MyGroupRankSection({
         rank_1_min_value: String(rule?.rank_1_min_value ?? "")
       };
     });
-    setDraftRules(nextDraft);
-  }, [effectiveRules]);
+    return nextDraft;
+  };
+
+  const [draftRules, setDraftRules] = useState(() => buildDraftRules(effectiveRules));
+  const [prevEffectiveRules, setPrevEffectiveRules] = useState(effectiveRules);
+
+  if (prevEffectiveRules !== effectiveRules) {
+    setPrevEffectiveRules(effectiveRules);
+    setDraftRules(buildDraftRules(effectiveRules));
+  }
 
   const updateDraftRule = (ruleCode, field, value) => {
     setDraftRules((prev) => ({

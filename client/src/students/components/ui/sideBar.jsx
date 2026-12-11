@@ -4,7 +4,7 @@ import LogoutRoundedIcon from "@mui/icons-material/LogoutRounded";
 import SettingsOutlinedIcon from "@mui/icons-material/SettingsOutlined";
 import { NavLink, useNavigate } from "react-router-dom";
 import Icons from "../../../assets/Icons";
-import { useAuth } from "../../../utils/AuthContext";
+import { useAuth } from "../../../utils/useAuth";
 
 const studentMenuSections = [
   {

@@ -1,6 +1,5 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
-
-const ThemeContext = createContext(null);
+import React, { useEffect, useMemo, useState } from "react";
+import { ThemeContext } from "./useTheme";
 
 const THEME_STORAGE_KEY = "gmp-theme-mode";
 const DEFAULT_THEME_MODE = "system";
@@ -69,8 +68,6 @@ export const ThemeProvider = ({ children }) => {
       setSystemTheme(event.matches ? "dark" : "light");
     };
 
-    setSystemTheme(mediaQuery.matches ? "dark" : "light");
-
     if (typeof mediaQuery.addEventListener === "function") {
       mediaQuery.addEventListener("change", syncSystemTheme);
       return () => mediaQuery.removeEventListener("change", syncSystemTheme);
@@ -89,7 +86,9 @@ export const ThemeProvider = ({ children }) => {
 
     try {
       window.localStorage.setItem(THEME_STORAGE_KEY, themeMode);
-    } catch {}
+    } catch {
+      /* ignore storage errors */
+    }
   }, [resolvedTheme, themeMode]);
 
   const setThemeMode = (nextThemeMode) => {
@@ -106,14 +105,4 @@ export const ThemeProvider = ({ children }) => {
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
-};
-
-export const useTheme = () => {
-  const context = useContext(ThemeContext);
-
-  if (!context) {
-    throw new Error("useTheme must be used inside ThemeProvider");
-  }
-
-  return context;
 };

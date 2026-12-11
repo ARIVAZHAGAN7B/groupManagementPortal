@@ -295,7 +295,10 @@ export default function EventDetailsPage() {
     load();
   }, [load]);
 
-  const rounds = Array.isArray(event?.rounds) ? event.rounds : [];
+  const rounds = useMemo(
+    () => (Array.isArray(event?.rounds) ? event.rounds : []),
+    [event?.rounds]
+  );
   const isIndividualRegistration =
     String(event?.registration_mode || "TEAM").toUpperCase() === "INDIVIDUAL";
   const registrationLink = useMemo(

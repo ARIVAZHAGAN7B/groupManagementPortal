@@ -10,12 +10,13 @@ import {
 
 export const SummaryTile = React.memo(function SummaryTile({
   accent,
-  icon: Icon,
+  icon,
   label,
   note,
   onClick,
   value
 }) {
+  const Icon = icon;
   return (
     <button
       type="button"

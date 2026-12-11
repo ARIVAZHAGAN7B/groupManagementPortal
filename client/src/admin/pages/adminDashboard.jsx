@@ -21,7 +21,7 @@ import {
   useGetPhaseContextQuery,
   useGetProfileQuery
 } from "../../store/api/sharedApi";
-import { useAuth } from "../../utils/AuthContext";
+import { useAuth } from "../../utils/useAuth";
 import {
   AdminDashboardHero,
   AdminEventGroupStatsCard,

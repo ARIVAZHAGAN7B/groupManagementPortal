@@ -1,6 +1,6 @@
 ﻿import React from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { useAuth } from "../../../utils/AuthContext";
+import { useAuth } from "../../../utils/useAuth";
 
 /* ── Grey AI Robot Icon ──────────────────────────────────────────────────── */
 const RobotIcon = ({ size = 24, className = "" }) => (

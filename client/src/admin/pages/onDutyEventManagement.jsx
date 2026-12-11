@@ -5,14 +5,14 @@ import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
 import { useSearchParams } from "react-router-dom";
 import { fetchAdminOdEvents, fetchEventTeamsWithOd, reviewOnDutyRequest } from "../../service/onDuty.api";
+import { OnDutyStatusBadge } from "../../shared/components/OnDutyUi";
 import {
   ON_DUTY_ADMIN_STATUS_OPTIONS,
   ON_DUTY_EXTERNAL_STATUS_OPTIONS,
-  OnDutyStatusBadge,
   formatOnDutyDateRange,
   getOnDutyUploadUrl,
   isOnDutyImageProof
-} from "../../shared/components/OnDutyUi";
+} from "../../shared/components/onDuty.utils";
 import WorkspacePageHeader, {
   WorkspacePageHeaderActionButton
 } from "../../shared/components/WorkspacePageHeader";

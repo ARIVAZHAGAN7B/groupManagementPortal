@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRealtimeEvents } from "../../hooks/useRealtimeEvents";
 import { REALTIME_EVENTS, matchesRealtimeScope } from "../../lib/realtime";
 import {
@@ -67,19 +67,25 @@ export default function EligibilityManagement() {
     row: null
   });
 
+  const selectedPhaseIdRef = useRef(selectedPhaseId);
+
+  useEffect(() => {
+    selectedPhaseIdRef.current = selectedPhaseId;
+  }, [selectedPhaseId]);
+
   const selectedPhase = useMemo(
     () => phases.find((phase) => String(phase.phase_id) === String(selectedPhaseId)) || null,
     [phases, selectedPhaseId]
   );
 
-  const loadPhases = async () => {
+  const loadPhases = useCallback(async () => {
     setLoadingPhases(true);
     setError("");
 
     try {
       const data = await fetchAllPhases();
       const rows = Array.isArray(data) ? data : [];
-      const nextSelectedPhaseId = getNextSelectedPhaseId(rows, selectedPhaseId);
+      const nextSelectedPhaseId = getNextSelectedPhaseId(rows, selectedPhaseIdRef.current);
 
       setPhases(rows);
       setSelectedPhaseId(nextSelectedPhaseId);
@@ -100,7 +106,7 @@ export default function EligibilityManagement() {
     } finally {
       setLoadingPhases(false);
     }
-  };
+  }, []);
 
   const loadEligibility = async (phaseId) => {
     if (!phaseId) {
@@ -140,7 +146,7 @@ export default function EligibilityManagement() {
 
   useEffect(() => {
     loadPhases();
-  }, []);
+  }, [loadPhases]);
 
   useEffect(() => {
     if (!selectedPhaseId) return;

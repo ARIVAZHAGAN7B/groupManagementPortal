@@ -1,20 +1,20 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   DEFAULT_PAGE_SIZE,
   normalizePageSize
 } from "../shared/constants/pagination";
 
 export default function useClientPagination(items = [], initialLimit = DEFAULT_PAGE_SIZE) {
-  const [page, setPage] = useState(1);
+  const [page, setPageState] = useState(1);
   const [limitState, setLimitState] = useState(normalizePageSize(initialLimit));
 
   const totalCount = Array.isArray(items) ? items.length : 0;
   const pageCount = Math.max(1, Math.ceil(totalCount / limitState));
   const currentPage = Math.min(page, pageCount);
 
-  useEffect(() => {
-    setPage((previousPage) => Math.min(previousPage, pageCount));
-  }, [pageCount]);
+  if (page > pageCount) {
+    setPageState(pageCount);
+  }
 
   const pagedItems = useMemo(() => {
     const safeItems = Array.isArray(items) ? items : [];
@@ -22,10 +22,10 @@ export default function useClientPagination(items = [], initialLimit = DEFAULT_P
     return safeItems.slice(startIndex, startIndex + limitState);
   }, [currentPage, items, limitState]);
 
-  const setLimit = (nextLimit) => {
+  const setLimit = useCallback((nextLimit) => {
     setLimitState(normalizePageSize(nextLimit));
-    setPage(1);
-  };
+    setPageState(1);
+  }, []);
 
   return {
     currentPage,
@@ -34,7 +34,7 @@ export default function useClientPagination(items = [], initialLimit = DEFAULT_P
     pageCount,
     pagedItems,
     setLimit,
-    setPage,
+    setPage: setPageState,
     totalCount
   };
 }

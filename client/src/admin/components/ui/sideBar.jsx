@@ -9,7 +9,7 @@ import { useDebouncedCallback } from "../../../hooks/useDebouncedCallback";
 import { useRealtimeEvents } from "../../../hooks/useRealtimeEvents";
 import { REALTIME_EVENTS } from "../../../lib/realtime";
 import { useGetAdminNotificationsQuery } from "../../../store/api/sharedApi";
-import { useAuth } from "../../../utils/AuthContext";
+import { useAuth } from "../../../utils/useAuth";
 
 const ADMIN_SIDEBAR_SECTION_STATE_KEY = "gmp.admin.sidebar.sections";
 

@@ -6,8 +6,7 @@ import AdminWorkspaceHero, {
 export default function TeamMembershipManagementHero({
   loading,
   onRefresh,
-  scopeConfig,
-  totalCount
+  scopeConfig
 }) {
   return (
     <AdminWorkspaceHero

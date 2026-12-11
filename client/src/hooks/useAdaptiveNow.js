@@ -25,8 +25,10 @@ export const useAdaptiveNow = (targetTimeMs) => {
       }, delay);
     };
 
-    setNowMs(Date.now());
-    scheduleTick();
+    timeoutId = window.setTimeout(() => {
+      setNowMs(Date.now());
+      scheduleTick();
+    }, 0);
 
     return () => {
       if (timeoutId !== null) {

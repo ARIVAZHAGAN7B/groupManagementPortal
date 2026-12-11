@@ -9,7 +9,7 @@ import { loadStudentMembership } from "../../store/slices/studentMembershipSlice
 import { fetchStudentLeaderboards } from "../../service/eligibility.api";
 import { fetchGroups } from "../../service/groups.api";
 import { getMyJoinRequests, applyJoinRequest } from "../../service/joinRequests.api";
-import { useAuth } from "../../utils/AuthContext";
+import { useAuth } from "../../utils/useAuth";
 import AllGroupsDesktopTable from "../components/allGroups/AllGroupsDesktopTable";
 import AllGroupsHero from "../components/allGroups/AllGroupsHero";
 import AllGroupsFilters from "../components/allGroups/AllGroupsFilters";
@@ -231,7 +231,7 @@ export default function AllGroups() {
         setGroupRankings([]);
         setRankingWarning("Groups loaded, but ranking data is temporarily unavailable.");
       }
-    } catch (_error) {
+    } catch {
       setGroupRankings([]);
       setRankingWarning("Groups loaded, but ranking data is temporarily unavailable.");
     }

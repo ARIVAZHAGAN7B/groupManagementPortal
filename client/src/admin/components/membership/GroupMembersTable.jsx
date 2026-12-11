@@ -247,27 +247,31 @@ export default function GroupMembersTable({
     return () => clearTimeout(timer);
   }, [popup]);
 
-  const rows = Array.isArray(members)
-    ? members
-        .map((member, index) => ({ member, index }))
-        .sort((a, b) => {
-          const rankDiff = getRoleRank(a.member?.role) - getRoleRank(b.member?.role);
-          if (rankDiff !== 0) return rankDiff;
+  const rows = useMemo(
+    () =>
+      Array.isArray(members)
+        ? members
+            .map((member, index) => ({ member, index }))
+            .sort((a, b) => {
+              const rankDiff = getRoleRank(a.member?.role) - getRoleRank(b.member?.role);
+              if (rankDiff !== 0) return rankDiff;
 
-          const aRole = String(a.member?.role || "").toUpperCase();
-          const bRole = String(b.member?.role || "").toUpperCase();
-          if (aRole === "MEMBER" && bRole === "MEMBER") {
-            const memberRankDiff = getMemberRankValue(a.member) - getMemberRankValue(b.member);
-            if (memberRankDiff !== 0) return memberRankDiff;
+              const aRole = String(a.member?.role || "").toUpperCase();
+              const bRole = String(b.member?.role || "").toUpperCase();
+              if (aRole === "MEMBER" && bRole === "MEMBER") {
+                const memberRankDiff = getMemberRankValue(a.member) - getMemberRankValue(b.member);
+                if (memberRankDiff !== 0) return memberRankDiff;
 
-            const pointDiff = getDisplayedBasePoints(b.member) - getDisplayedBasePoints(a.member);
-            if (pointDiff !== 0) return pointDiff;
-          }
+                const pointDiff = getDisplayedBasePoints(b.member) - getDisplayedBasePoints(a.member);
+                if (pointDiff !== 0) return pointDiff;
+              }
 
-          return a.index - b.index;
-        })
-        .map(({ member }) => member)
-    : [];
+              return a.index - b.index;
+            })
+            .map(({ member }) => member)
+        : [],
+    [members]
+  );
   const extraActionColumn = canRemoveMember;
   const compactTable = !showMembershipId;
   const emptyColSpan = showMembershipId ? (extraActionColumn ? 9 : 8) : extraActionColumn ? 6 : 5;

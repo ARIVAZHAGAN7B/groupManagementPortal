@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRealtimeEvents } from "../../hooks/useRealtimeEvents";
 import { REALTIME_EVENTS } from "../../lib/realtime";
 import GroupManagementActionModal from "../components/groups/GroupManagementActionModal";
@@ -50,7 +50,7 @@ export default function TeamMembershipManagement({ scope = "TEAM" }) {
     onConfirm: null
   });
 
-  const loadMemberships = async ({
+  const loadMemberships = useCallback(async ({
     nextPage = page,
     nextLimit = limit,
     showLoader = true
@@ -108,11 +108,11 @@ export default function TeamMembershipManagement({ scope = "TEAM" }) {
     } finally {
       if (showLoader) setLoading(false);
     }
-  };
+  }, [limit, page, scopeConfig.scopeLabelPlural, scopeConfig.teamType, statusFilter]);
 
   useEffect(() => {
     void loadMemberships();
-  }, [scopeConfig.teamType, page, limit, statusFilter]);
+  }, [loadMemberships]);
 
   useRealtimeEvents(REALTIME_EVENTS.TEAM_MEMBERSHIPS, () => {
     void loadMemberships({ showLoader: false });

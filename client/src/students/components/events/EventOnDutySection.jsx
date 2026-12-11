@@ -6,14 +6,14 @@ import {
   fetchTeamOnDutyRequests,
   submitTeamOnDutyRequest
 } from "../../../service/onDuty.api";
+import { OnDutyStatusBadge } from "../../../shared/components/OnDutyUi";
 import {
-  OnDutyStatusBadge,
   calculateOnDutyRoundDays,
   formatOnDutyDate,
   formatOnDutyRoundDateRange,
   formatOnDutyTimeRange,
   getOnDutyUploadUrl
-} from "../../../shared/components/OnDutyUi";
+} from "../../../shared/components/onDuty.utils";
 
 const readFileAsBase64 = (file) =>
   new Promise((resolve, reject) => {

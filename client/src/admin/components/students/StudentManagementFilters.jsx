@@ -6,13 +6,11 @@ import {
 } from "../ui/AdminFilterControls";
 
 export default function StudentManagementFilters({
-  filteredCount,
   groupFilter,
   q,
   setGroupFilter,
   setQ,
   setYearFilter,
-  totalCount,
   yearFilter,
   yearOptions
 }) {

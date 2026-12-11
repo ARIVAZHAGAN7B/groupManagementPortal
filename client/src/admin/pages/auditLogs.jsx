@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useDebouncedCallback } from "../../hooks/useDebouncedCallback";
 import { useRealtimeEvents } from "../../hooks/useRealtimeEvents";
 import { REALTIME_EVENTS } from "../../lib/realtime";
@@ -216,7 +216,7 @@ export default function AuditLogsPage() {
   const [selectedLog, setSelectedLog] = useState(null);
   const [liveStreamCount, setLiveStreamCount] = useState(0);
 
-  const loadLogs = async (nextPage = data.page, nextLimit = data.limit, activeFilters = filters) => {
+  const fetchLogsPage = useCallback(async (nextPage, nextLimit, activeFilters) => {
     setLoading(true);
     try {
       const params = {
@@ -238,19 +238,22 @@ export default function AuditLogsPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  const loadLogs = (nextPage = data.page, nextLimit = data.limit, activeFilters = filters) =>
+    fetchLogsPage(nextPage, nextLimit, activeFilters);
 
   const debouncedSearch = useDebouncedCallback((val) => {
     setFilters((prev) => {
       const next = { ...prev, q: val };
-      void loadLogs(1, data.limit, next);
+      void fetchLogsPage(1, data.limit, next);
       return next;
     });
   }, 350);
 
   useEffect(() => {
-    void loadLogs(1, data.limit);
-  }, []);
+    void fetchLogsPage(1, 50, emptyFilters);
+  }, [fetchLogsPage]);
 
   // Realtime Socket listener
   useRealtimeEvents([REALTIME_EVENTS.AUDIT], () => {

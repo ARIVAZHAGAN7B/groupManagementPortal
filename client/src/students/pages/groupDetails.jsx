@@ -8,7 +8,7 @@ import { fetchGroupMembers } from "../../service/membership.api";
 import { applyJoinRequest, getStudentIdByUserId } from "../../service/joinRequests.api";
 import { fetchAllPhases } from "../../service/phase.api";
 import { fetchGroupEligibilitySummary } from "../../service/eligibility.api";
-import { getMissingLeadershipRoles } from "../../shared/components/LeadershipGapChips";
+import { getMissingLeadershipRoles } from "../../shared/utils/leadershipRoles";
 import StudentGroupHero from "../components/groups/StudentGroupHero";
 import MyGroupEligibilitySection from "../components/myGroup/MyGroupEligibilitySection";
 import MyGroupMembersSection from "../components/myGroup/MyGroupMembersSection";

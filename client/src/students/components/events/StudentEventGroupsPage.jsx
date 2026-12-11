@@ -141,7 +141,7 @@ export default function StudentEventGroupsPage() {
         if (!cancelled) {
           setInviteSearchRows(Array.isArray(rows) ? rows : []);
         }
-      } catch (_error) {
+      } catch {
         if (!cancelled) {
           setInviteSearchRows([]);
         }

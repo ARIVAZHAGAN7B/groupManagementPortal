@@ -7,7 +7,7 @@ import { useRealtimeEvents } from "../../hooks/useRealtimeEvents";
 import { REALTIME_EVENTS } from "../../lib/realtime";
 import { useAppDispatch, useAppSelector } from "../../store/hooks";
 import { loadStudentMembership } from "../../store/slices/studentMembershipSlice";
-import { useAuth } from "../../utils/AuthContext";
+import { useAuth } from "../../utils/useAuth";
 import {
   fetchGroupMembers,
   fetchGroupRankHistory,
@@ -27,7 +27,7 @@ import { fetchAllPhases } from "../../service/phase.api";
 import { fetchGroupEligibilitySummary } from "../../service/eligibility.api";
 import MyGroupHero from "../components/myGroup/MyGroupHero";
 import MyGroupTabs from "../components/myGroup/MyGroupTabs";
-import { getMissingLeadershipRoles } from "../../shared/components/LeadershipGapChips";
+import { getMissingLeadershipRoles } from "../../shared/utils/leadershipRoles";
 
 const MyGroupEligibilitySection = lazy(() =>
   import("../components/myGroup/MyGroupEligibilitySection")

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useRealtimeEvents } from "../../hooks/useRealtimeEvents";
 import { REALTIME_EVENTS } from "../../lib/realtime";
@@ -39,7 +39,7 @@ export default function MembershipManagement() {
     error: ""
   });
 
-  const loadMemberships = async ({ nextPage = page, nextLimit = limit, showLoader = true } = {}) => {
+  const loadMemberships = useCallback(async ({ nextPage = page, nextLimit = limit, showLoader = true } = {}) => {
     if (showLoader) setLoading(true);
     setError("");
 
@@ -78,11 +78,11 @@ export default function MembershipManagement() {
     } finally {
       if (showLoader) setLoading(false);
     }
-  };
+  }, [limit, page, roleFilter, statusFilter]);
 
   useEffect(() => {
     void loadMemberships();
-  }, [page, limit, roleFilter, statusFilter]);
+  }, [loadMemberships]);
 
   useRealtimeEvents(REALTIME_EVENTS.MEMBERSHIPS, () => {
     void loadMemberships({ showLoader: false });

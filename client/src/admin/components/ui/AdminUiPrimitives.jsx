@@ -1,12 +1,12 @@
 const joinClasses = (...values) => values.filter(Boolean).join(" ");
 
-export const normalizeAdminBadgeValue = (value) =>
+const normalizeAdminBadgeValue = (value) =>
   String(value || "")
     .trim()
     .toUpperCase()
     .replace(/\s+/g, "_");
 
-export const formatAdminBadgeValue = (value, fallback = "-") => {
+const formatAdminBadgeValue = (value, fallback = "-") => {
   const normalized = normalizeAdminBadgeValue(value);
   if (!normalized) return fallback;
 

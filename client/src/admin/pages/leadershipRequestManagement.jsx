@@ -5,7 +5,7 @@ import { useDebouncedValue } from "../../hooks/useDebouncedValue";
 import { useRealtimeEvents } from "../../hooks/useRealtimeEvents";
 import { REALTIME_EVENTS } from "../../lib/realtime";
 import { useGetAdminNotificationsQuery } from "../../store/api/sharedApi";
-import { useAuth } from "../../utils/AuthContext";
+import { useAuth } from "../../utils/useAuth";
 import {
   decideLeadershipRoleRequest,
   getAllPendingLeadershipRequests

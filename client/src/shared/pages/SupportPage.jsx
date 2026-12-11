@@ -1,6 +1,6 @@
 ﻿import React, { useState, useEffect, useRef, useCallback } from "react";
 import { sendSupportChatMessage, fetchSupportSuggestions } from "../../service/support.api";
-import { useAuth } from "../../utils/AuthContext";
+import { useAuth } from "../../utils/useAuth";
 import RichMarkdownRenderer from "../components/support/RichMarkdownRenderer";
 
 const STORAGE_KEY = "gmp_support_page_messages_v4";
@@ -132,7 +132,7 @@ function TypingDots() {
 export default function SupportPage() {
   const { user } = useAuth();
   const [messages, setMessages] = useState(() => {
-    try { const s = sessionStorage.getItem(STORAGE_KEY); if (s) return JSON.parse(s); } catch {}
+    try { const s = sessionStorage.getItem(STORAGE_KEY); if (s) return JSON.parse(s); } catch { /* ignore storage read errors */ }
     return [];
   });
   const [input, setInput] = useState("");
@@ -151,7 +151,7 @@ export default function SupportPage() {
   }, []);
   useEffect(grow, [input, grow]);
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, loading]);
-  useEffect(() => { try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify(messages)); } catch {} }, [messages]);
+  useEffect(() => { try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify(messages)); } catch { /* ignore storage write errors */ } }, [messages]);
 
   useEffect(() => {
     if (!user) return;

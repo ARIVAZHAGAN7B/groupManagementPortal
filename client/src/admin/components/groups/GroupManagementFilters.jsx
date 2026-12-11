@@ -6,10 +6,8 @@ import {
 } from "../ui/AdminFilterControls";
 
 export default function GroupManagementFilters({
-  filteredCount,
   q,
   setQ,
-  statsTotal,
   statusFilter,
   statusOptions,
   setStatusFilter,

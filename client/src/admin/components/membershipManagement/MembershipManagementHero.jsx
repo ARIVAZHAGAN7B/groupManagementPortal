@@ -5,8 +5,7 @@ import AdminWorkspaceHero, {
 
 export default function MembershipManagementHero({
   loading,
-  onRefresh,
-  totalCount
+  onRefresh
 }) {
   return (
     <AdminWorkspaceHero

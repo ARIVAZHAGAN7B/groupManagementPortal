@@ -2,7 +2,7 @@ import DarkModeRoundedIcon from "@mui/icons-material/DarkModeRounded";
 import DesktopWindowsRoundedIcon from "@mui/icons-material/DesktopWindowsRounded";
 import LightModeRoundedIcon from "@mui/icons-material/LightModeRounded";
 import { useMemo } from "react";
-import { useTheme } from "../../theme/ThemeContext";
+import { useTheme } from "../../theme/useTheme";
 
 const THEME_OPTIONS = [
   {

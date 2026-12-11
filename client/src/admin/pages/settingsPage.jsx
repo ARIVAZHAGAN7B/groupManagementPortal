@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import AddRoundedIcon from "@mui/icons-material/AddRounded";
 import DeleteOutlineRoundedIcon from "@mui/icons-material/DeleteOutlineRounded";
 import EditRoundedIcon from "@mui/icons-material/EditRounded";
@@ -360,7 +360,7 @@ export default function SettingsPage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  const hydrateTargets = (targetResponse) => {
+  const hydrateTargets = useCallback((targetResponse) => {
     const rows = Array.isArray(targetResponse?.targets) ? targetResponse.targets : [];
     setTargets(
       TIERS.map((tier) => {
@@ -377,16 +377,16 @@ export default function SettingsPage() {
         ? ""
         : String(targetResponse.individual_target)
     );
-  };
+  }, []);
 
-  const loadPolicy = async () => {
+  const loadPolicy = useCallback(async () => {
     const data = await fetchOperationalPolicy();
     const nextForm = normalizePolicyForm(data);
     setPolicyForm(nextForm);
     setLastSavedPolicyForm(nextForm);
-  };
+  }, []);
 
-  const loadPhase = async () => {
+  const loadPhase = useCallback(async () => {
     const active = await fetchCurrentPhase();
     setCurrentPhase(active || null);
     setSelectedChangeDay(toDateInput(active?.change_day));
@@ -403,14 +403,14 @@ export default function SettingsPage() {
       setTargets(defaultTargets());
       setIndividualTarget("");
     }
-  };
+  }, [hydrateTargets]);
 
-  const loadHolidays = async () => {
+  const loadHolidays = useCallback(async () => {
     const data = await fetchHolidays();
     setHolidays(Array.isArray(data) ? data : []);
-  };
+  }, []);
 
-  const loadAll = async ({ background = false, preserveSuccess = false } = {}) => {
+  const loadAll = useCallback(async ({ background = false, preserveSuccess = false } = {}) => {
     if (background) {
       setRefreshing(true);
     } else {
@@ -435,11 +435,11 @@ export default function SettingsPage() {
         setLoading(false);
       }
     }
-  };
+  }, [loadHolidays, loadPhase, loadPolicy]);
 
   useEffect(() => {
     loadAll();
-  }, []);
+  }, [loadAll]);
 
   const policyIsDirty = useMemo(
     () => JSON.stringify(policyForm) !== JSON.stringify(lastSavedPolicyForm),

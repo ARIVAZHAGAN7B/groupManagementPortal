@@ -5,13 +5,15 @@ export const useRealtimeEvents = (eventNames, handler) => {
   const onEvent = useEffectEvent((payload) => {
     handler?.(payload);
   });
-  const normalizedEvents = (Array.isArray(eventNames) ? eventNames : [eventNames]).filter(Boolean);
-  const eventKey = normalizedEvents.join("|");
+  const eventKey = (Array.isArray(eventNames) ? eventNames : [eventNames])
+    .filter(Boolean)
+    .join("\0");
 
   useEffect(() => {
-    if (normalizedEvents.length === 0) return undefined;
+    if (!eventKey) return undefined;
 
-    const unsubscribers = normalizedEvents.map((eventName) =>
+    const events = eventKey.split("\0");
+    const unsubscribers = events.map((eventName) =>
       subscribeRealtime(eventName, (payload) => {
         onEvent(payload);
       })
@@ -20,5 +22,5 @@ export const useRealtimeEvents = (eventNames, handler) => {
     return () => {
       unsubscribers.forEach((unsubscribe) => unsubscribe?.());
     };
-  }, [eventKey, onEvent]);
+  }, [eventKey]);
 };

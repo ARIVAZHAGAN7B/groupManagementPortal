@@ -1,6 +1,6 @@
 import React from "react";
 import { Navigate } from "react-router-dom";
-import { useAuth } from "../../utils/AuthContext";
+import { useAuth } from "../../utils/useAuth";
 
 import AdminRoutes from "../../admin/adminRoutes";
 import StudentRoutes from "../../students/studentRoutes";

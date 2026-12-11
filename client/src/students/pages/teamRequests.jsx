@@ -26,7 +26,7 @@ import {
 import { fetchMyHubMemberships } from "../../service/hubs.api";
 import { useAppDispatch, useAppSelector } from "../../store/hooks";
 import { loadStudentMembership } from "../../store/slices/studentMembershipSlice";
-import { useAuth } from "../../utils/AuthContext";
+import { useAuth } from "../../utils/useAuth";
 import RequestCenterEventInbox from "../components/requests/RequestCenterEventInbox";
 import RequestCenterEventInvites from "../components/requests/RequestCenterEventInvites";
 import RequestCenterGroupInbox from "../components/requests/RequestCenterGroupInbox";

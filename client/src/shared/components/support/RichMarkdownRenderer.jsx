@@ -171,9 +171,9 @@ export default function RichMarkdownRenderer({ content }) {
     }
 
     /* ── Bullet list ───────────────────────────────────────────────────── */
-    const isBullet = /^[\-\*•]\s+/.test(trimmed);
+    const isBullet = /^[-*•]\s+/.test(trimmed);
     if (isBullet) {
-      const txt = trimmed.replace(/^[\-\*•]\s+/, "");
+      const txt = trimmed.replace(/^[-*•]\s+/, "");
       const isIndented = line.startsWith("  ") || line.startsWith("\t");
       els.push(
         <div key={`li-${i}`} className={`flex items-start gap-2.5 text-sm text-slate-700 leading-relaxed ${isIndented ? "ml-4 my-0.5" : "my-1"}`}>

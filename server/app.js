@@ -3,6 +3,7 @@ const cookieParser = require("cookie-parser");
 const cors = require("cors");
 const path = require("path");
 const { authenticate } = require("./middlewares/auth.middleware");
+const env = require("./config/env");
 const { getCorsConfig } = require("./config/runtime");
 
 const authRoutes = require("./routes/auth.routes");
@@ -34,6 +35,7 @@ const compression = require("compression");
 const {getProfile} = require("./getProfiles");
 
 const app = express();
+app.set("trust proxy", env.trustProxy);
 app.use(compression());
 
 app.use(express.json({ limit: "10mb" }));

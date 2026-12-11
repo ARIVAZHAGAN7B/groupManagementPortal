@@ -73,6 +73,17 @@ const parseCookieSameSiteEnv = () => {
   return sameSite;
 };
 
+const parseTrustProxyEnv = (name, defaultValue = 1) => {
+  const raw = readOptionalEnv(name);
+  if (!raw) return defaultValue;
+  const normalized = raw.toLowerCase();
+  if (normalized === "true") return true;
+  if (normalized === "false") return false;
+  const parsed = Number(raw);
+  if (Number.isInteger(parsed) && parsed >= 0) return parsed;
+  return raw;
+};
+
 module.exports = {
   nodeEnv: readRequiredEnv("NODE_ENV"),
   port: parsePositiveIntEnv("PORT"),
@@ -99,5 +110,7 @@ module.exports = {
   cookieDomain: readOptionalEnv("COOKIE_DOMAIN"),
   phaseFinalizerCronEnabled: parseBooleanEnv("PHASE_FINALIZER_CRON_ENABLED"),
   phaseFinalizerCron: readRequiredEnv("PHASE_FINALIZER_CRON"),
-  holidayCacheTtlMs: Math.max(1000, parsePositiveIntEnv("HOLIDAY_CACHE_TTL_MS"))
+  holidayCacheTtlMs: Math.max(1000, parsePositiveIntEnv("HOLIDAY_CACHE_TTL_MS")),
+  rateLimitEnabled: parseOptionalBooleanEnv("RATE_LIMIT_ENABLED", true),
+  trustProxy: parseTrustProxyEnv("TRUST_PROXY", 1)
 };

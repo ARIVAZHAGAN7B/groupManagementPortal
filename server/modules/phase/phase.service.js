@@ -245,6 +245,7 @@ const finalizeExpiredActivePhases = async () => {
     }
 
     await repo.updatePhaseStatus(duePhase.phase_id, "ACTIVE");
+    await cacheService.delPrefix("phases:");
     broadcastPhaseChanged({
       action: "PHASE_ACTIVATED",
       phaseId: duePhase.phase_id,

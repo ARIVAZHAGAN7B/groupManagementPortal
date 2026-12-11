@@ -1,4 +1,26 @@
+const { GoogleGenAI } = require('@google/genai');
 const db = require('../../config/db');
+const env = require('../../config/env');
+const systemConfigService = require('../systemConfig/systemConfig.service');
+
+let cachedGenAiClient = null;
+let cachedGenAiKey = null;
+
+function getGenAiClient(apiKey) {
+  if (!apiKey) return null;
+  if (!cachedGenAiClient || cachedGenAiKey !== apiKey) {
+    cachedGenAiClient = new GoogleGenAI({ apiKey });
+    cachedGenAiKey = apiKey;
+  }
+  return cachedGenAiClient;
+}
+
+function getCandidateModels() {
+  const models = [env.geminiModel, env.geminiFallbackModel]
+    .map((model) => String(model || '').trim())
+    .filter(Boolean);
+  return [...new Set(models)];
+}
 
 function formatDate(d) {
   if (!d) return 'N/A';
@@ -122,16 +144,18 @@ class SupportService {
           }));
         }
       } else if (user.role === 'ADMIN' || user.role === 'SYSTEM_ADMIN') {
-        const [[{ totalUsers }]] = await db.query('SELECT count(*) as totalUsers FROM users');
-        const [[{ totalGroups }]] = await db.query("SELECT count(*) as totalGroups FROM sgroup WHERE status = 'ACTIVE'");
-        const [[{ pendingOD }]] = await db.query("SELECT count(*) as pendingOD FROM on_duty_requests WHERE admin_status = 'PENDING'");
-        const [[{ pendingJoin }]] = await db.query("SELECT count(*) as pendingJoin FROM join_requests WHERE status = 'PENDING'");
+        const [[userRows], [groupRows], [odRows], [joinRows]] = await Promise.all([
+          db.query('SELECT count(*) as totalUsers FROM users'),
+          db.query("SELECT count(*) as totalGroups FROM sgroup WHERE status = 'ACTIVE'"),
+          db.query("SELECT count(*) as pendingOD FROM on_duty_requests WHERE admin_status = 'PENDING'"),
+          db.query("SELECT count(*) as pendingJoin FROM join_requests WHERE status = 'PENDING'")
+        ]);
 
         context.adminSummary = {
-          totalUsers,
-          activeGroups: totalGroups,
-          pendingOnDutyRequests: pendingOD,
-          pendingJoinRequests: pendingJoin
+          totalUsers: userRows?.[0]?.totalUsers ?? 0,
+          activeGroups: groupRows?.[0]?.totalGroups ?? 0,
+          pendingOnDutyRequests: odRows?.[0]?.pendingOD ?? 0,
+          pendingJoinRequests: joinRows?.[0]?.pendingJoin ?? 0
         };
       }
     } catch (err) {
@@ -146,41 +170,63 @@ class SupportService {
    */
   async getGlobalContext() {
     const globalContext = {
+      activePhase: null,
+      activeEvents: [],
+      hubs: [],
       systemRules: {
-        minGroupMembers: 4,
-        maxGroupMembers: 10,
+        minGroupMembers: 9,
+        maxGroupMembers: 11,
         mandatoryLeadershipRoles: ['CAPTAIN', 'VICE_CAPTAIN', 'STRATEGIST', 'MANAGER'],
-        maxPhaseDurationDays: 15,
+        requireLeadershipForActivation: true,
+        allowStudentGroupCreation: false,
         enforceChangeDayForLeave: true,
-        incubationDurationDays: 5
+        incubationDurationDays: 1
       }
     };
 
     try {
-      // 1. Current Active Phase
-      const [phases] = await db.query(
-        `SELECT phase_id, phase_name, start_date, end_date, change_day, total_working_days, status,
-                DATEDIFF(end_date, CURRENT_DATE()) as days_remaining,
-                DATEDIFF(end_date, start_date) as duration_days
-         FROM phases
-         WHERE status = 'ACTIVE'
-         ORDER BY start_date DESC LIMIT 1`
-      );
-      if (phases.length > 0) {
-        globalContext.activePhase = phases[0];
+      const [policyResult, phaseResult, eventResult, hubResult] = await Promise.allSettled([
+        systemConfigService.getOperationalPolicy(),
+        db.query(
+          `SELECT phase_id, phase_name, start_date, end_date, change_day, total_working_days, status,
+                  DATEDIFF(end_date, CURRENT_DATE()) as days_remaining,
+                  DATEDIFF(end_date, start_date) as duration_days
+           FROM phases
+           WHERE status = 'ACTIVE'
+           ORDER BY start_date DESC LIMIT 1`
+        ),
+        db.query(
+          `SELECT event_id, event_code, event_name, registration_mode, start_date, end_date, status
+           FROM events
+           WHERE status = 'ACTIVE' LIMIT 5`
+        ),
+        db.query(`SELECT hub_code, hub_name, hub_priority FROM hubs LIMIT 8`)
+      ]);
+
+      if (policyResult.status === 'fulfilled' && policyResult.value) {
+        const policy = policyResult.value;
+        globalContext.systemRules = {
+          minGroupMembers: policy.min_group_members,
+          maxGroupMembers: policy.max_group_members,
+          mandatoryLeadershipRoles: ['CAPTAIN', 'VICE_CAPTAIN', 'STRATEGIST', 'MANAGER'],
+          requireLeadershipForActivation: policy.require_leadership_for_activation,
+          allowStudentGroupCreation: policy.allow_student_group_creation,
+          enforceChangeDayForLeave: policy.enforce_change_day_for_leave,
+          incubationDurationDays: policy.incubation_duration_days
+        };
       }
 
-      // 2. Active Events
-      const [events] = await db.query(
-        `SELECT event_id, event_code, event_name, registration_mode, start_date, end_date, status
-         FROM events
-         WHERE status = 'ACTIVE' LIMIT 5`
-      );
-      globalContext.activeEvents = events;
+      if (phaseResult.status === 'fulfilled' && phaseResult.value?.[0]?.length > 0) {
+        globalContext.activePhase = phaseResult.value[0][0];
+      }
 
-      // 3. Technical Hubs
-      const [hubs] = await db.query(`SELECT hub_code, hub_name, hub_priority FROM hubs LIMIT 8`);
-      globalContext.hubs = hubs.map(h => h.hub_name);
+      if (eventResult.status === 'fulfilled' && Array.isArray(eventResult.value?.[0])) {
+        globalContext.activeEvents = eventResult.value[0];
+      }
+
+      if (hubResult.status === 'fulfilled' && Array.isArray(hubResult.value?.[0])) {
+        globalContext.hubs = hubResult.value[0].map((h) => h.hub_name);
+      }
     } catch (err) {
       console.error('Error fetching global context for support:', err.message);
     }
@@ -189,65 +235,52 @@ class SupportService {
   }
 
   /**
-   * Direct integration with Google Gemini LLM API.
+   * Direct integration with Google Gemini API via @google/genai SDK.
    */
   async callGeminiApi(apiKey, systemInstruction, userMessage, conversationHistory = []) {
-    const candidateModels = [
-      'gemini-3.5-flash',
-      'gemini-3.1-flash-lite',
-      'gemini-flash-latest',
-      'gemini-3.8-flash'
-    ];
+    const client = getGenAiClient(apiKey);
+    if (!client) {
+      throw new Error('GEMINI_API_KEY is not configured');
+    }
 
+    const candidateModels = getCandidateModels();
     const contents = [];
 
     // Append prior conversational turns
     if (Array.isArray(conversationHistory)) {
       for (const turn of conversationHistory.slice(-6)) {
+        if (!turn?.text) continue;
         if (turn.sender === 'user') {
-          contents.push({ role: 'user', parts: [{ text: turn.text }] });
+          contents.push({ role: 'user', parts: [{ text: String(turn.text) }] });
         } else if (turn.sender === 'assistant' || turn.sender === 'bot') {
-          contents.push({ role: 'model', parts: [{ text: turn.text }] });
+          contents.push({ role: 'model', parts: [{ text: String(turn.text) }] });
         }
       }
     }
 
     // Append current user message
-    contents.push({ role: 'user', parts: [{ text: userMessage }] });
-
-    const payload = {
-      systemInstruction: {
-        parts: [{ text: systemInstruction }]
-      },
-      contents,
-      generationConfig: {
-        temperature: 0.3,
-        maxOutputTokens: 800
-      }
-    };
+    contents.push({ role: 'user', parts: [{ text: String(userMessage) }] });
 
     let lastError = null;
 
     for (const model of candidateModels) {
       try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
-        const response = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
+        const response = await client.models.generateContent({
+          model,
+          contents,
+          config: {
+            systemInstruction,
+            temperature: 0.3,
+            maxOutputTokens: 800,
+            abortSignal: AbortSignal.timeout(env.geminiTimeoutMs)
+          }
         });
 
-        if (response.ok) {
-          const data = await response.json();
-          const candidate = data.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (candidate) {
-            return candidate;
-          }
-        } else {
-          const errText = await response.text();
-          lastError = new Error(`Model ${model} returned ${response.status}: ${errText}`);
-          console.warn(`[SupportService] ${model} unavailable, trying next model candidate...`);
+        const text = response?.text?.trim();
+        if (text) {
+          return text;
         }
+        lastError = new Error(`Model ${model} returned empty content`);
       } catch (err) {
         lastError = err;
         console.warn(`[SupportService] Failed calling ${model}: ${err.message}`);
@@ -263,14 +296,10 @@ class SupportService {
   generateDeterministicResponse(userContext, globalContext, userMessage) {
     const q = (userMessage || '').toLowerCase();
     const isStudent = userContext.role === 'STUDENT';
-    const isAdmin = userContext.role === 'ADMIN' || userContext.role === 'SYSTEM_ADMIN';
-    const phase = globalContext.activePhase || {
-      phase_name: 'Phase 6',
-      start_date: '2026-03-21',
-      end_date: '2026-04-04',
-      change_day: '2026-03-31',
-      duration_days: 14
-    };
+    const phase = globalContext?.activePhase || null;
+    const rules = globalContext?.systemRules || {};
+    const minMembers = rules.minGroupMembers ?? 9;
+    const maxMembers = rules.maxGroupMembers ?? 11;
 
     // 1. Points & Ledger
     if (q.includes('point') || q.includes('score') || q.includes('ledger') || q.includes('balance')) {
@@ -282,9 +311,9 @@ class SupportService {
           ).join('\n');
         }
         return `You currently have **${userContext.totalBasePoints || 0} Total Base Points** in your academic ledger.${historyText}\n\n*Tip: Points directly determine your individual and squad eligibility for phase multipliers!*`;
-      } else {
-        return `Students earn base points through milestone submissions, hackathons, and peer bonuses. The individual eligibility threshold for **${phase.phase_name}** is **80 base points**.`;
       }
+      const phaseLabel = phase?.phase_name ? `**${phase.phase_name}**` : 'the current active phase';
+      return `Students earn base points through milestone submissions, hackathons, and peer bonuses. Check the Eligibility dashboard for tier targets in ${phaseLabel}.`;
     }
 
     // 2. Group & Squad Membership / Leadership
@@ -298,28 +327,35 @@ class SupportService {
 
           return `You are in **${g.groupName}** (\`${g.groupCode}\`) — **Tier ${g.tier}** [Status: **${g.status}**].\n\n` +
                  `• **Your Assigned Role:** \`${g.myRole}\`\n` +
-                 `• **Active Squad Members:** ${g.activeMemberCount || 'N/A'}/10\n\n` +
+                 `• **Active Squad Members:** ${g.activeMemberCount ?? 'N/A'}/${maxMembers}\n\n` +
                  `**Leadership Board:**\n${leadersText}\n\n` +
-                 `*Remember: Operational squads require exactly 4 leadership roles (Captain, Vice Captain, Strategist, Manager) and 4–10 total members.*`;
-        } else {
-          return `You are currently **not enrolled in an active squad**. You can explore open groups from the [All Groups](/groups) directory or submit a join request!`;
+                 `*Remember: Operational squads require 4 leadership roles (Captain, Vice Captain, Strategist, Manager) and ${minMembers}–${maxMembers} total members.*`;
         }
-      } else {
-        return `All active groups in GM Portal must have between **4 and 10 members** and fill all **4 mandatory leadership roles**: \`CAPTAIN\`, \`VICE_CAPTAIN\`, \`STRATEGIST\`, and \`MANAGER\`. Currently, **${userContext.adminSummary?.activeGroups || 80}** active groups satisfy this policy.`;
+        return `You are currently **not enrolled in an active squad**. You can explore open groups from the [All Groups](/groups) directory or submit a join request!`;
       }
+      const activeGroupCount = userContext.adminSummary?.activeGroups ?? 0;
+      return `All active groups in GM Portal must have between **${minMembers} and ${maxMembers} members** and fill all **4 mandatory leadership roles**: \`CAPTAIN\`, \`VICE_CAPTAIN\`, \`STRATEGIST\`, and \`MANAGER\`. Currently, there are **${activeGroupCount}** active groups.`;
     }
 
-    // 3. Phases & Dates (Max 15 Days Rule)
+    // 3. Phases & Dates
     if (q.includes('phase') || q.includes('date') || q.includes('sprint') || q.includes('timeline') || q.includes('change day')) {
-      const remaining = phase.days_remaining !== undefined ? `${phase.days_remaining} days remaining` : 'Active Sprint';
+      if (!phase) {
+        return `### 📅 Phase Schedule\n\nThere is currently **no active phase** configured in the portal. Please check back once an administrator activates the next phase.`;
+      }
+      const remaining = phase.days_remaining !== undefined && phase.days_remaining !== null
+        ? `${phase.days_remaining} days remaining`
+        : 'Active Sprint';
+      const durationText = phase.duration_days !== undefined && phase.duration_days !== null
+        ? `**${phase.duration_days} days**`
+        : 'Configured in Phase settings';
       return `### 📅 Current Phase Information\n\n` +
              `• **Active Phase:** **${phase.phase_name}**\n` +
              `• **Start Date:** \`${formatDate(phase.start_date)}\`\n` +
              `• **End Date:** \`${formatDate(phase.end_date)}\`\n` +
-             `• **Sprint Duration:** **${phase.duration_days || 14} days** *(Strict operational policy: all phases $\\le 15$ days)*\n` +
+             `• **Sprint Duration:** ${durationText}\n` +
              `• **Change Day:** \`${formatDate(phase.change_day)}\`\n` +
              `• **Status:** ${remaining}\n\n` +
-             `*Notice: Group membership transfers and roster changes are only permitted on designated Change Days.*`;
+             `*Notice: Group membership transfers and roster changes follow the configured Change Day policy.*`;
     }
 
     // 4. On-Duty (OD) Requests & Leaves
@@ -330,52 +366,55 @@ class SupportService {
         ).join('\n');
         return `### 📄 Your Recent On-Duty (OD) Requests\n\n${odList}\n\n` +
                `You can submit new requests with shortlist proof via the [On-Duty Portal](/on-duty).`;
-      } else {
-        return `### 📄 On-Duty (OD) Governance Policy\n\n` +
-               `1. Students shortlisted for competitive hackathons or technical events can submit an OD application.\n` +
-               `2. Multi-tier approval flow: **Faculty Advisor** ➔ **Head of Department (HOD)** ➔ **Admin Review**.\n` +
-               `3. Proof of round qualification is mandatory for events requiring offline venue attendance.`;
       }
+      return `### 📄 On-Duty (OD) Governance Policy\n\n` +
+             `1. Students shortlisted for competitive hackathons or technical events can submit an OD application.\n` +
+             `2. Multi-tier approval flow: **Faculty Advisor** ➔ **Head of Department (HOD)** ➔ **Admin Review**.\n` +
+             `3. Proof of round qualification is mandatory for events requiring offline venue attendance.`;
     }
 
     // 5. Eligibility & Multipliers
     if (q.includes('eligible') || q.includes('eligibility') || q.includes('multiplier') || q.includes('bonus') || q.includes('target')) {
       return `### 🎯 Eligibility & Phase Multipliers\n\n` +
-             `• **Individual Target:** **80 Base Points** per phase.\n` +
-             `• **Group Targets by Tier:**\n` +
-             `  - **Tier D:** 150 Group Points / 60 Individual Target\n` +
-             `  - **Tier C:** 300 Group Points / 100 Individual Target\n` +
-             `  - **Tier B:** 550 Group Points / 160 Individual Target\n` +
-             `  - **Tier A:** 900 Group Points / 240 Individual Target\n\n` +
-             `Meeting phase targets awards **1.25x – 1.50x multiplier bonus points** calculated during the end-of-phase review!`;
+             `• **Individual & Group Targets:** Configured per tier and phase in the [Eligibility](/eligibility) view.\n` +
+             `• **Group Tiers:** Tiers D, C, B, and A carry progressive group and individual point targets.\n` +
+             `• **Phase Multipliers:** Meeting phase targets awards bonus multiplier points calculated during end-of-phase review.`;
     }
 
     // 6. Events & Technical Hubs
     if (q.includes('event') || q.includes('hackathon') || q.includes('hub') || q.includes('competition')) {
-      const activeEvents = globalContext.activeEvents || [];
-      const evList = activeEvents.map(e => `• **${e.event_name}** (\`${e.event_code}\`) — ${e.registration_mode} registration`).join('\n');
-      return `### 🚀 Active Events & Hackathons\n\n${evList || 'National Hackathon 2026, RoboWars Combat, Cloud Architecture Summit'}\n\n` +
-             `**Specialized Technical Hubs:**\n${(globalContext.hubs || []).map(h => `• ${h}`).join('\n')}\n\n` +
+      const activeEvents = globalContext?.activeEvents || [];
+      const evList = activeEvents.length > 0
+        ? activeEvents.map(e => `• **${e.event_name}** (\`${e.event_code}\`) — ${e.registration_mode} registration`).join('\n')
+        : 'No active events are currently scheduled.';
+      const hubsList = (globalContext?.hubs || []).length > 0
+        ? globalContext.hubs.map(h => `• ${h}`).join('\n')
+        : '• Check the Technical Hubs directory for active hubs.';
+      return `### 🚀 Active Events & Hackathons\n\n${evList}\n\n` +
+             `**Specialized Technical Hubs:**\n${hubsList}\n\n` +
              `Browse events under [Events](/events) or join your department's [Technical Hubs](/hubs)!`;
     }
 
     // 7. General Rules & Policies
     if (q.includes('rule') || q.includes('policy') || q.includes('requirement') || q.includes('limit')) {
       return `### 📜 GM Portal Operational Policies\n\n` +
-             `1. **Group Membership Limits:** Minimum 4 members, maximum 10 members.\n` +
-             `2. **4 Mandatory Leadership Roles:** Every active squad must elect a \`CAPTAIN\`, \`VICE_CAPTAIN\`, \`STRATEGIST\`, and \`MANAGER\`.\n` +
-             `3. **Strict 15-Day Phase Duration:** All phase sprints operate within a maximum window of 15 days.\n` +
-             `4. **Change Day Protocol:** Students may only switch or leave groups during approved Change Days.\n` +
+             `1. **Group Membership Limits:** Minimum ${minMembers} members, maximum ${maxMembers} members.\n` +
+             `2. **4 Mandatory Leadership Roles:** Every active squad must assign a \`CAPTAIN\`, \`VICE_CAPTAIN\`, \`STRATEGIST\`, and \`MANAGER\`.\n` +
+             `3. **Change Day Protocol:** ${rules.enforceChangeDayForLeave ? 'Group membership leave/transfer changes are enforced on designated Change Days.' : 'Roster changes follow admin-configured operational policy.'}\n` +
+             `4. **Incubation Window:** ${rules.incubationDurationDays ?? 1} day(s).\n` +
              `5. **Single Active Group:** A student can belong to at most 1 active squad at any time.`;
     }
 
     // Default Fallback
+    const phaseSummaryLine = phase?.phase_name
+      ? `• **Phase & Timeline:** ${phase.phase_name} schedule and Change Day countdown`
+      : `• **Phase & Timeline:** Current phase schedule and Change Day status`;
     return `Hello **${userContext.name}**! I'm your GM Portal Support Assistant.\n\n` +
            `I can help you with:\n` +
-           `• **Points & Ledgers:** Current base points and bonus breakdown\n` +
+           `• **Points & Ledgers:** Current base points and recent activity\n` +
            `• **Squad Status:** Your group roster, leadership board, and tier\n` +
-           `• **Phase & Timeline:** Phase 6 schedule and Change Day countdown\n` +
-           `• **On-Duty Requests:** OD application status and event verification\n` +
+           `${phaseSummaryLine}\n` +
+           `• **On-Duty Requests:** OD application status and approval workflow\n` +
            `• **Portal Rules:** Group size constraints and leadership policies\n\n` +
            `What would you like to check?`;
   }
@@ -384,12 +423,15 @@ class SupportService {
    * Main conversational interface.
    */
   async generateResponse(user, userMessage, conversationHistory = []) {
-    const userContext = await this.getUserContext(user);
-    const globalContext = await this.getGlobalContext();
+    const [userContext, globalContext] = await Promise.all([
+      this.getUserContext(user),
+      this.getGlobalContext()
+    ]);
 
-    const apiKey = process.env.GEMINI_API_KEY?.trim();
+    const apiKey = env.geminiApiKey || process.env.GEMINI_API_KEY?.trim();
     let reply = '';
     let mode = 'DATABASE_DIRECT';
+    const rules = globalContext.systemRules || {};
 
     if (apiKey) {
       try {
@@ -403,16 +445,15 @@ GLOBAL PORTAL CONTEXT:
 ${JSON.stringify(globalContext, null, 2)}
 
 CORE GUIDELINES FOR HIGH-QUALITY RESPONSES:
-1. Ground your answers 100% in the real user context and global context provided above. Always use the user's actual numbers, squad name, and dates.
+1. Ground your answers 100% in the real user context and global context provided above. Always use the user's actual numbers, squad name, and dates. If activePhase is null, state clearly that no phase is currently active instead of inventing dates.
 2. Structure your answers with clear Markdown:
    - Use bold headers (### Section Title) to organize information.
    - When presenting points, members, or comparisons, use clean Markdown tables with columns (e.g., | Item | Details | Status |).
-   - Use clear bullet points with emojis for readability.
-3. Reinforce portal policies:
-   - Active squads must have between 4 and 10 members.
+   - Use clear bullet points for readability.
+3. Reinforce live portal policies from GLOBAL PORTAL CONTEXT:
+   - Active squads must have between ${rules.minGroupMembers ?? 9} and ${rules.maxGroupMembers ?? 11} members.
    - Squads must fill all 4 mandatory leadership roles: CAPTAIN, VICE_CAPTAIN, STRATEGIST, MANAGER.
-   - Phase sprints are strictly capped at maximum 15 days (Phase 6 is 14 days).
-   - Roster changes are only permitted during designated Change Days.
+   - Roster changes follow the configured Change Day policy (enforceChangeDayForLeave=${Boolean(rules.enforceChangeDayForLeave)}).
 4. Provide direct action suggestions with portal links when relevant (e.g., [My Group](/my-group), [On-Duty Requests](/on-duty), [Events](/events), [Leaderboard](/leaderboard)).
 5. Keep your tone encouraging, polished, and crisp. Avoid rambling.`;
 
@@ -427,7 +468,7 @@ CORE GUIDELINES FOR HIGH-QUALITY RESPONSES:
       reply = this.generateDeterministicResponse(userContext, globalContext, userMessage);
     }
 
-    const suggestions = this.getSuggestionsForUser(userContext);
+    const suggestions = this.getSuggestionsForUser(userContext, globalContext);
 
     return {
       success: true,
@@ -438,25 +479,32 @@ CORE GUIDELINES FOR HIGH-QUALITY RESPONSES:
     };
   }
 
-  getSuggestionsForUser(userContext) {
+  getSuggestionsForUser(userContext, globalContext = {}) {
+    const activePhaseName = globalContext?.activePhase?.phase_name;
+    const phaseQuestion = activePhaseName
+      ? `📅 When does ${activePhaseName} end?`
+      : '📅 What is the current phase schedule?';
+    const adminPhaseQuestion = activePhaseName
+      ? `📅 Current ${activePhaseName} Details`
+      : '📅 Current Phase Details';
+
     if (userContext.role === 'STUDENT') {
       return [
         '💰 How many points do I have?',
         '🛡️ Who is in my squad?',
-        '📅 When does Phase 6 end?',
+        phaseQuestion,
         '✅ Am I eligible for bonus?',
         '📄 Check my OD request status',
         '📜 What are the group rules?'
       ];
-    } else {
-      return [
-        '📊 Portal System Overview',
-        '📅 Current Phase 6 Details',
-        '🛡️ Active Group Leadership Rules',
-        '📄 Pending On-Duty Requests',
-        '📜 Operational Policies'
-      ];
     }
+    return [
+      '📊 Portal System Overview',
+      adminPhaseQuestion,
+      '🛡️ Active Group Leadership Rules',
+      '📄 Pending On-Duty Requests',
+      '📜 Operational Policies'
+    ];
   }
 }
 

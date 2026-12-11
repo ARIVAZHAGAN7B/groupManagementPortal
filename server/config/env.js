@@ -84,6 +84,16 @@ const parseTrustProxyEnv = (name, defaultValue = 1) => {
   return raw;
 };
 
+const parseOptionalPositiveIntEnv = (name, defaultValue) => {
+  const raw = readOptionalEnv(name);
+  if (!raw) return defaultValue;
+  const parsed = Number(raw);
+  if (!Number.isInteger(parsed) || parsed <= 0) {
+    throw new Error(`Environment variable ${name} must be a positive integer`);
+  }
+  return parsed;
+};
+
 module.exports = {
   nodeEnv: readRequiredEnv("NODE_ENV"),
   port: parsePositiveIntEnv("PORT"),
@@ -112,5 +122,9 @@ module.exports = {
   phaseFinalizerCron: readRequiredEnv("PHASE_FINALIZER_CRON"),
   holidayCacheTtlMs: Math.max(1000, parsePositiveIntEnv("HOLIDAY_CACHE_TTL_MS")),
   rateLimitEnabled: parseOptionalBooleanEnv("RATE_LIMIT_ENABLED", true),
-  trustProxy: parseTrustProxyEnv("TRUST_PROXY", 1)
+  trustProxy: parseTrustProxyEnv("TRUST_PROXY", 1),
+  geminiApiKey: readOptionalEnv("GEMINI_API_KEY"),
+  geminiModel: readOptionalEnv("GEMINI_MODEL") || "gemini-2.5-flash",
+  geminiFallbackModel: readOptionalEnv("GEMINI_FALLBACK_MODEL") || "gemini-2.5-flash-lite",
+  geminiTimeoutMs: parseOptionalPositiveIntEnv("GEMINI_TIMEOUT_MS", 10000)
 };

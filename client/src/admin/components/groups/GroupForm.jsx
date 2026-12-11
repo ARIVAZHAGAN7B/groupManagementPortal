@@ -1,6 +1,6 @@
 import KeyboardArrowDownRoundedIcon from "@mui/icons-material/KeyboardArrowDownRounded";
 import SaveRoundedIcon from "@mui/icons-material/SaveRounded";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { inputClass as managementInputClass } from "./groupManagement.constants";
 
 const TIERS = ["A", "B", "C", "D"];
@@ -61,11 +61,13 @@ export default function GroupForm({
   );
 
   const [values, setValues] = useState(init);
+  const [prevInit, setPrevInit] = useState(init);
   const [error, setError] = useState("");
 
-  useEffect(() => {
+  if (prevInit !== init) {
+    setPrevInit(init);
     setValues(init);
-  }, [init]);
+  }
 
   const set = (k) => (e) => {
     setValues((prev) => ({ ...prev, [k]: e.target.value }));

@@ -247,27 +247,31 @@ export default function GroupMembersTable({
     return () => clearTimeout(timer);
   }, [popup]);
 
-  const rows = Array.isArray(members)
-    ? members
-        .map((member, index) => ({ member, index }))
-        .sort((a, b) => {
-          const rankDiff = getRoleRank(a.member?.role) - getRoleRank(b.member?.role);
-          if (rankDiff !== 0) return rankDiff;
+  const rows = useMemo(
+    () =>
+      Array.isArray(members)
+        ? members
+            .map((member, index) => ({ member, index }))
+            .sort((a, b) => {
+              const rankDiff = getRoleRank(a.member?.role) - getRoleRank(b.member?.role);
+              if (rankDiff !== 0) return rankDiff;
 
-          const aRole = String(a.member?.role || "").toUpperCase();
-          const bRole = String(b.member?.role || "").toUpperCase();
-          if (aRole === "MEMBER" && bRole === "MEMBER") {
-            const memberRankDiff = getMemberRankValue(a.member) - getMemberRankValue(b.member);
-            if (memberRankDiff !== 0) return memberRankDiff;
+              const aRole = String(a.member?.role || "").toUpperCase();
+              const bRole = String(b.member?.role || "").toUpperCase();
+              if (aRole === "MEMBER" && bRole === "MEMBER") {
+                const memberRankDiff = getMemberRankValue(a.member) - getMemberRankValue(b.member);
+                if (memberRankDiff !== 0) return memberRankDiff;
 
-            const pointDiff = getDisplayedBasePoints(b.member) - getDisplayedBasePoints(a.member);
-            if (pointDiff !== 0) return pointDiff;
-          }
+                const pointDiff = getDisplayedBasePoints(b.member) - getDisplayedBasePoints(a.member);
+                if (pointDiff !== 0) return pointDiff;
+              }
 
-          return a.index - b.index;
-        })
-        .map(({ member }) => member)
-    : [];
+              return a.index - b.index;
+            })
+            .map(({ member }) => member)
+        : [],
+    [members]
+  );
   const extraActionColumn = canRemoveMember;
   const compactTable = !showMembershipId;
   const emptyColSpan = showMembershipId ? (extraActionColumn ? 9 : 8) : extraActionColumn ? 6 : 5;
@@ -280,11 +284,7 @@ export default function GroupMembersTable({
   const firstVisibleRow = rows.length === 0 ? 0 : (currentPage - 1) * rowsPerPage + 1;
   const lastVisibleRow = Math.min(rows.length, currentPage * rowsPerPage);
 
-  useEffect(() => {
-    setPage((prev) => Math.min(prev, pageCount));
-  }, [pageCount]);
-
-  useEffect(() => {
+  const highlightedPage = useMemo(() => {
     const highlightedIndex = rows.findIndex((member) => {
       if (
         highlightMembershipId !== null &&
@@ -303,11 +303,23 @@ export default function GroupMembersTable({
       return false;
     });
 
-    if (highlightedIndex === -1) return;
-
-    const nextPage = Math.floor(highlightedIndex / rowsPerPage) + 1;
-    setPage((prev) => (prev === nextPage ? prev : nextPage));
+    if (highlightedIndex === -1) return null;
+    return Math.floor(highlightedIndex / rowsPerPage) + 1;
   }, [highlightMembershipId, highlightStudentId, rows, rowsPerPage]);
+
+  const highlightSyncKey = highlightedPage
+    ? `${highlightMembershipId ?? ""}:${highlightStudentId ?? ""}:${highlightedPage}`
+    : "";
+  const [prevHighlightSyncKey, setPrevHighlightSyncKey] = useState("");
+
+  if (highlightSyncKey && prevHighlightSyncKey !== highlightSyncKey) {
+    setPrevHighlightSyncKey(highlightSyncKey);
+    if (page !== highlightedPage) {
+      setPage(highlightedPage);
+    }
+  } else if (page > pageCount) {
+    setPage(pageCount);
+  }
 
   const changeRole = async (membershipId, role) => {
     setSavingId(membershipId);

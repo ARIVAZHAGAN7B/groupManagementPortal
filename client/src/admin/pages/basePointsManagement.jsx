@@ -90,11 +90,10 @@ export default function BasePointsManagement() {
     }
   };
 
-  useEffect(() => {
-    loadStudents();
-  }, []);
+  const [prevSelectedStudentId, setPrevSelectedStudentId] = useState(selectedStudentId);
 
-  useEffect(() => {
+  if (prevSelectedStudentId !== selectedStudentId) {
+    setPrevSelectedStudentId(selectedStudentId);
     const normalized = String(selectedStudentId || "");
     setForm((prev) =>
       prev.student_id === normalized
@@ -104,15 +103,33 @@ export default function BasePointsManagement() {
             student_id: normalized
           }
     );
-
-    if (!selectedStudentId) {
-      setDetails(null);
-      setDetailsError("");
-      return;
-    }
-
     setDetails(null);
-    loadStudentDetails(selectedStudentId);
+    setDetailsError("");
+  }
+
+  useEffect(() => {
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void loadStudents();
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!selectedStudentId) return undefined;
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void loadStudentDetails(selectedStudentId);
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [selectedStudentId]);
 
   const studentMap = useMemo(

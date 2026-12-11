@@ -12,9 +12,7 @@ export default function TierChangeManagementFilters({
   q,
   selectedPhaseId,
   statusFilter,
-  statusOptions,
-  totalCount,
-  visibleCount
+  statusOptions
 }) {
   return (
     <section className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm xl:flex-row xl:items-center">

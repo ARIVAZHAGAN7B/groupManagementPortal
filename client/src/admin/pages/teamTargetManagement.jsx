@@ -1,6 +1,6 @@
 import EventRoundedIcon from "@mui/icons-material/EventRounded";
 import RefreshRoundedIcon from "@mui/icons-material/RefreshRounded";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { fetchEvents } from "../../service/events.api";
 import { fetchTeamTargets, setTeamTarget } from "../../service/teamTargets.api";
 
@@ -122,7 +122,7 @@ export default function TeamTargetManagement() {
   const [editedNotesByTeamId, setEditedNotesByTeamId] = useState({});
   const [busyTeamId, setBusyTeamId] = useState(null);
 
-  const loadTargets = async () => {
+  const loadTargets = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
@@ -169,11 +169,19 @@ export default function TeamTargetManagement() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [statusFilter]);
 
   useEffect(() => {
-    loadTargets();
-  }, [statusFilter]);
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void loadTargets();
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [loadTargets]);
 
   const eventRows = useMemo(
     () => rows.filter((row) => String(row.team_type || "").toUpperCase() === "EVENT"),

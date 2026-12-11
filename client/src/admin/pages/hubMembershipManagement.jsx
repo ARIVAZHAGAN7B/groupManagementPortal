@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRealtimeEvents } from "../../hooks/useRealtimeEvents";
 import { REALTIME_EVENTS } from "../../lib/realtime";
 import GroupManagementActionModal from "../components/groups/GroupManagementActionModal";
@@ -10,7 +10,6 @@ import AdminPaginationBar from "../components/ui/AdminPaginationBar";
 import { DEFAULT_PAGE_SIZE } from "../../shared/constants/pagination";
 import {
   MEMBERSHIP_STATUS_ORDER,
-  buildTeamMembershipStatCards,
   filterTeamMembershipRows,
   formatLabel,
   normalizeTeamMembershipKey,
@@ -50,7 +49,7 @@ export default function HubMembershipManagement() {
     onConfirm: null
   });
 
-  const loadMemberships = async ({
+  const loadMemberships = useCallback(async ({
     nextPage = page,
     nextLimit = limit,
     showLoader = true
@@ -104,11 +103,19 @@ export default function HubMembershipManagement() {
     } finally {
       if (showLoader) setLoading(false);
     }
-  };
+  }, [limit, page, statusFilter]);
 
   useEffect(() => {
-    void loadMemberships();
-  }, [page, limit, statusFilter]);
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void loadMemberships();
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [loadMemberships]);
 
   useRealtimeEvents(REALTIME_EVENTS.TEAM_MEMBERSHIPS, () => {
     void loadMemberships({ showLoader: false });
@@ -117,11 +124,6 @@ export default function HubMembershipManagement() {
   const filteredRows = useMemo(
     () => filterTeamMembershipRows(rows, { query, statusFilter }),
     [rows, query, statusFilter]
-  );
-
-  const statCards = useMemo(
-    () => buildTeamMembershipStatCards(rows, scopeConfig),
-    [rows, scopeConfig]
   );
 
   const statusOptions = useMemo(

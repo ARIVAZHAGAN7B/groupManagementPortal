@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRealtimeEvents } from "../../hooks/useRealtimeEvents";
 import { REALTIME_EVENTS, matchesRealtimeScope } from "../../lib/realtime";
 import {
@@ -67,19 +67,25 @@ export default function EligibilityManagement() {
     row: null
   });
 
+  const selectedPhaseIdRef = useRef(selectedPhaseId);
+
+  useEffect(() => {
+    selectedPhaseIdRef.current = selectedPhaseId;
+  }, [selectedPhaseId]);
+
   const selectedPhase = useMemo(
     () => phases.find((phase) => String(phase.phase_id) === String(selectedPhaseId)) || null,
     [phases, selectedPhaseId]
   );
 
-  const loadPhases = async () => {
+  const loadPhases = useCallback(async () => {
     setLoadingPhases(true);
     setError("");
 
     try {
       const data = await fetchAllPhases();
       const rows = Array.isArray(data) ? data : [];
-      const nextSelectedPhaseId = getNextSelectedPhaseId(rows, selectedPhaseId);
+      const nextSelectedPhaseId = getNextSelectedPhaseId(rows, selectedPhaseIdRef.current);
 
       setPhases(rows);
       setSelectedPhaseId(nextSelectedPhaseId);
@@ -100,7 +106,7 @@ export default function EligibilityManagement() {
     } finally {
       setLoadingPhases(false);
     }
-  };
+  }, []);
 
   const loadEligibility = async (phaseId) => {
     if (!phaseId) {
@@ -138,24 +144,10 @@ export default function EligibilityManagement() {
     }
   };
 
-  useEffect(() => {
-    loadPhases();
-  }, []);
+  const [prevPhaseIdForModal, setPrevPhaseIdForModal] = useState(selectedPhaseId);
 
-  useEffect(() => {
-    if (!selectedPhaseId) return;
-    loadEligibility(selectedPhaseId);
-  }, [selectedPhaseId]);
-
-  useRealtimeEvents(
-    [REALTIME_EVENTS.ELIGIBILITY, REALTIME_EVENTS.POINTS, REALTIME_EVENTS.PHASE],
-    (payload) => {
-      if (!matchesRealtimeScope(payload, { phaseId: selectedPhaseId })) return;
-      void refreshAll();
-    }
-  );
-
-  useEffect(() => {
+  if (prevPhaseIdForModal !== selectedPhaseId) {
+    setPrevPhaseIdForModal(selectedPhaseId);
     setOverrideState((prev) => ({
       ...prev,
       open: false,
@@ -167,7 +159,40 @@ export default function EligibilityManagement() {
       open: false,
       row: null
     }));
+  }
+
+  useEffect(() => {
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void loadPhases();
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [loadPhases]);
+
+  useEffect(() => {
+    if (!selectedPhaseId) return undefined;
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void loadEligibility(selectedPhaseId);
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [selectedPhaseId]);
+
+  useRealtimeEvents(
+    [REALTIME_EVENTS.ELIGIBILITY, REALTIME_EVENTS.POINTS, REALTIME_EVENTS.PHASE],
+    (payload) => {
+      if (!matchesRealtimeScope(payload, { phaseId: selectedPhaseId })) return;
+      void refreshAll();
+    }
+  );
 
   const sourceRows = viewMode === "individual" ? individualRows : groupRows;
 
@@ -183,11 +208,10 @@ export default function EligibilityManagement() {
     [individualRows]
   );
 
-  useEffect(() => {
-    if (yearFilter === ALL_YEAR_FILTER) return;
-    if (yearOptions.includes(yearFilter)) return;
-    setYearFilter(ALL_YEAR_FILTER);
-  }, [yearFilter, yearOptions]);
+  const activeYearFilter =
+    yearFilter === ALL_YEAR_FILTER || yearOptions.includes(yearFilter)
+      ? yearFilter
+      : ALL_YEAR_FILTER;
 
   const filteredRows = useMemo(() => {
     const query = String(q || "").trim().toLowerCase();
@@ -195,7 +219,7 @@ export default function EligibilityManagement() {
     return sourceRows.filter((row) => {
       if (viewMode === "individual") {
         const rowYear = String(row?.year || "").trim();
-        if (yearFilter !== ALL_YEAR_FILTER && rowYear !== yearFilter) {
+        if (activeYearFilter !== ALL_YEAR_FILTER && rowYear !== activeYearFilter) {
           return false;
         }
       }
@@ -204,7 +228,7 @@ export default function EligibilityManagement() {
 
       return getSearchText(viewMode, row).includes(query);
     });
-  }, [q, sourceRows, viewMode, yearFilter]);
+  }, [activeYearFilter, q, sourceRows, viewMode]);
 
   const {
     limit,
@@ -217,7 +241,7 @@ export default function EligibilityManagement() {
 
   useEffect(() => {
     setPage(1);
-  }, [q, selectedPhaseId, setPage, viewMode, yearFilter]);
+  }, [activeYearFilter, q, selectedPhaseId, setPage, viewMode]);
 
   const stats = useMemo(() => {
     const rows = Array.isArray(sourceRows) ? sourceRows : [];
@@ -358,7 +382,7 @@ export default function EligibilityManagement() {
           setViewMode={setViewMode}
           setYearFilter={setYearFilter}
           viewMode={viewMode}
-          yearFilter={yearFilter}
+          yearFilter={activeYearFilter}
           yearOptions={yearOptions}
         />
 

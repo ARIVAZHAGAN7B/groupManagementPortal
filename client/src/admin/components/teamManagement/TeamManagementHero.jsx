@@ -8,8 +8,7 @@ export default function TeamManagementHero({
   loading,
   onCreate,
   onRefresh,
-  scopeConfig,
-  totalCount
+  scopeConfig
 }) {
   return (
     <AdminWorkspaceHero

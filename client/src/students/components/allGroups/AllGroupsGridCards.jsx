@@ -1,7 +1,7 @@
 import React from "react";
 import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 import AllGroupsBadge from "./AllGroupsBadge";
-import { formatPoints, formatRankValue, formatVacancyCount } from "./allGroups.constants";
+import { formatPoints } from "./allGroups.constants";
 
 const getTierColor = (tier) => {
   switch (String(tier || "").toUpperCase()) {

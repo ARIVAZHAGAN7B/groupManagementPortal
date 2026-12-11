@@ -1,11 +1,11 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
 import RefreshRoundedIcon from "@mui/icons-material/RefreshRounded";
 import { useRealtimeEvents } from "../../../hooks/useRealtimeEvents";
 import { REALTIME_EVENTS, matchesRealtimeScope } from "../../../lib/realtime";
 import { fetchGroupById } from "../../../service/groups.api";
-import { useAuth } from "../../../utils/AuthContext";
+import { useAuth } from "../../../utils/useAuth";
 
 import {
   fetchGroupMembers,
@@ -165,7 +165,7 @@ export default function GroupDetailsPage() {
   const highlightStudentId = searchParams.get("highlightStudentId");
   const highlightMembershipId = searchParams.get("highlightMembershipId");
 
-  const loadAll = async () => {
+  const loadAll = useCallback(async () => {
     setLoading(true);
     setErr("");
     try {
@@ -183,9 +183,9 @@ export default function GroupDetailsPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [id]);
 
-  const loadPending = async () => {
+  const loadPending = useCallback(async () => {
     setPendingLoading(true);
     setPendingErr("");
     try {
@@ -205,9 +205,9 @@ export default function GroupDetailsPage() {
     } finally {
       setPendingLoading(false);
     }
-  };
+  }, [id]);
 
-  const loadPendingLeadership = async () => {
+  const loadPendingLeadership = useCallback(async () => {
     setPendingLeadershipLoading(true);
     setPendingLeadershipErr("");
     try {
@@ -227,13 +227,21 @@ export default function GroupDetailsPage() {
     } finally {
       setPendingLeadershipLoading(false);
     }
-  };
+  }, [id]);
 
   useEffect(() => {
-    loadAll();
-    loadPending();
-    loadPendingLeadership();
-  }, [id]);
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void loadAll();
+    void loadPending();
+    void loadPendingLeadership();
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [loadAll, loadPending, loadPendingLeadership]);
 
   useRealtimeEvents(
     [

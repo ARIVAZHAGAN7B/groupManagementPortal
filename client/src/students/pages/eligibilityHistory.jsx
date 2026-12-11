@@ -312,7 +312,15 @@ export default function EligibilityHistoryPage() {
   };
 
   useEffect(() => {
-    load();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void load();
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const previousRows = useMemo(

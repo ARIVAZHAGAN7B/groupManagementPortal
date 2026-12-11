@@ -12,7 +12,7 @@ import {
   useGetPhaseContextQuery,
   useGetProfileQuery
 } from "../../../store/api/sharedApi";
-import { useAuth } from "../../../utils/AuthContext";
+import { useAuth } from "../../../utils/useAuth";
 import { useRealtimeEvents } from "../../../hooks/useRealtimeEvents";
 import { REALTIME_EVENTS } from "../../../lib/realtime";
 
@@ -296,13 +296,17 @@ const AdminHeader = ({ onMenuClick }) => {
     ) || 0;
   const pendingLeadershipRequestCount = Number(leadershipNotifications?.pending_request_count) || 0;
   const pendingTierRequestCount = Number(groupTierNotifications?.pending_request_count) || 0;
-  const groupsWithMissingLeadership = Array.isArray(
-    leadershipNotifications?.groups_with_missing_leadership ||
-      leadershipNotifications?.groups_without_leadership
-  )
-    ? leadershipNotifications.groups_with_missing_leadership ||
-      leadershipNotifications.groups_without_leadership
-    : [];
+  const groupsWithMissingLeadership = useMemo(
+    () =>
+      Array.isArray(
+        leadershipNotifications?.groups_with_missing_leadership ||
+          leadershipNotifications?.groups_without_leadership
+      )
+        ? leadershipNotifications.groups_with_missing_leadership ||
+          leadershipNotifications.groups_without_leadership
+        : [],
+    [leadershipNotifications]
+  );
   const totalNotificationCount = leadershipAttentionCount + pendingTierRequestCount;
 
   const notificationItems = useMemo(() => {

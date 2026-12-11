@@ -7,7 +7,7 @@ import { resetAdminNotificationsState } from "./store/slices/adminNotificationsS
 import { resetPhaseContext } from "./store/slices/phaseSlice";
 import { resetProfileState } from "./store/slices/profileSlice";
 import { resetStudentMembershipState } from "./store/slices/studentMembershipSlice";
-import { useAuth } from "./utils/AuthContext";
+import { useAuth } from "./utils/useAuth";
 import AdminRoutes from "./admin/adminRoutes";
 import StudentRoutes from "./students/studentRoutes";
 import SupportChatWidget from "./shared/components/support/SupportChatWidget";

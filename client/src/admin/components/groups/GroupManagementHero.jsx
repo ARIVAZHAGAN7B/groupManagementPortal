@@ -7,8 +7,7 @@ import AdminWorkspaceHero, {
 export default function GroupManagementHero({
   loading,
   onCreate,
-  onRefresh,
-  stats
+  onRefresh
 }) {
   return (
     <AdminWorkspaceHero

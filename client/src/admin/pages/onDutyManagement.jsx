@@ -8,14 +8,14 @@ import { fetchEvents } from "../../service/events.api";
 import { fetchOnDutyRequests, reviewOnDutyRequest } from "../../service/onDuty.api";
 import { fetchEventGroupMemberships } from "../../service/teams.api";
 import OnDutyFiltersPanel from "../../shared/components/OnDutyFiltersPanel";
+import { OnDutyStatusBadge } from "../../shared/components/OnDutyUi";
 import {
   ON_DUTY_ADMIN_STATUS_OPTIONS,
   ON_DUTY_EXTERNAL_STATUS_OPTIONS,
-  OnDutyStatusBadge,
   formatOnDutyDateRange,
   getOnDutyUploadUrl,
   isOnDutyImageProof
-} from "../../shared/components/OnDutyUi";
+} from "../../shared/components/onDuty.utils";
 import WorkspacePageHeader, {
   WorkspacePageHeaderActionButton
 } from "../../shared/components/WorkspacePageHeader";
@@ -286,13 +286,21 @@ export default function OnDutyManagement() {
     try {
       const data = await fetchEvents();
       setEvents(Array.isArray(data) ? data : []);
-    } catch (_error) {
+    } catch {
       setEvents([]);
     }
   }, []);
 
   useEffect(() => {
-    void loadEvents();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void loadEvents();
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [loadEvents]);
 
   useEffect(() => {
@@ -310,7 +318,15 @@ export default function OnDutyManagement() {
   }, [eventFilter, search, setSearchParams, statusFilter]);
 
   useEffect(() => {
-    void loadRequests();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void loadRequests();
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [loadRequests]);
 
   const {

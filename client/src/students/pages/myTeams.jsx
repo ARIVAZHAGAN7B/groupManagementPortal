@@ -62,7 +62,15 @@ export default function MyTeamsPage() {
   }, []);
 
   useEffect(() => {
-    load();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void load();
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [load]);
 
   const roleCounts = useMemo(() => {

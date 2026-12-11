@@ -87,7 +87,7 @@ const LoginPage = ({ onLogin }) => {
           students: Array.isArray(data?.students) ? data.students : [],
           admins: Array.isArray(data?.admins) ? data.admins : []
         });
-      } catch (_error) {
+      } catch {
         if (isMounted) {
           setDemoAccounts({ students: [], admins: [] });
         }

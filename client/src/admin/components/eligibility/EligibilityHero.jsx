@@ -10,9 +10,7 @@ import AdminWorkspaceHero, {
 export default function EligibilityHero({
   loading,
   onRefresh,
-  phase,
-  stats,
-  viewMode
+  phase
 }) {
   return (
     <AdminWorkspaceHero

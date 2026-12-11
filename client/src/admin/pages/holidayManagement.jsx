@@ -298,7 +298,15 @@ export default function HolidayManagement() {
   };
 
   useEffect(() => {
-    load();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void load();
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const filteredHolidays = useMemo(() => {

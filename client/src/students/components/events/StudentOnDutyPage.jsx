@@ -3,11 +3,11 @@ import RefreshRoundedIcon from "@mui/icons-material/RefreshRounded";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { fetchMyOnDutyRequests } from "../../../service/onDuty.api";
+import { OnDutyStatusBadge } from "../../../shared/components/OnDutyUi";
 import {
-  OnDutyStatusBadge,
   formatOnDutyDateRange,
   formatOnDutyLabel
-} from "../../../shared/components/OnDutyUi";
+} from "../../../shared/components/onDuty.utils";
 import { WorkspaceFilterBar } from "../../../shared/components/WorkspaceInlineFilters";
 import WorkspacePageHeader, {
   WorkspacePageHeaderActionButton
@@ -37,7 +37,15 @@ export default function StudentOnDutyPage() {
   }, []);
 
   useEffect(() => {
-    load();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void load();
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [load]);
 
   const filteredRows = useMemo(() => {

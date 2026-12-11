@@ -10,13 +10,11 @@ import {
 } from "../ui/AdminFilterControls";
 
 export default function TeamManagementFilters({
-  filteredCount,
   query,
   scopeConfig,
   setQuery,
   setStatusFilter,
-  statusFilter,
-  totalCount
+  statusFilter
 }) {
   return (
     <AdminFilterBar className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:flex-row lg:items-center">

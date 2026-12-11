@@ -42,7 +42,7 @@ export async function getStudentIdByUserId() {
   try {
     const { data } = await api.get("/api/join-requests/student-id");
     return data.student_id;
-  } catch (_error) {
+  } catch {
     return null;
   }
 };
@@ -52,7 +52,7 @@ export async function getNameByUserId() {
   try {
     const { data } = await api.get("/api/profile");
     return data.name;
-  } catch (_error) {
+  } catch {
     return null;
   }
 };
@@ -61,7 +61,7 @@ export async function getAdminIdByUserId() {
   try {
     const { data } = await api.get("/api/join-requests/admin-id");
     return data.admin_id;
-  } catch (_error) {
+  } catch {
     return null;
   }
 };
@@ -72,7 +72,7 @@ export async function getProfile() {
       withCredentials: true
     });
     return data;
-  } catch (_error) {
+  } catch {
     return null;
   }
 }

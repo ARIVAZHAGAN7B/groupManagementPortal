@@ -7,8 +7,7 @@ import AdminWorkspaceHero, {
 export default function StudentManagementHero({
   loading,
   onRefresh,
-  phase,
-  stats
+  phase
 }) {
   const phaseSummary = phase?.phase_id
     ? `Active phase: ${formatDate(phase.start_date)} to ${formatDate(phase.end_date)}`

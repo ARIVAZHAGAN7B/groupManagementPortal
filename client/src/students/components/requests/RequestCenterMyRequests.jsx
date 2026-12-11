@@ -5,10 +5,8 @@ import {
 } from "../teams/TeamDesktopTableControls";
 import TeamPageDetailTile from "../teams/TeamPageDetailTile";
 import { formatDateTime, formatLabel } from "../teams/teamPage.utils";
-import {
-  REQUEST_TYPE_META,
-  RequestTypePill
-} from "./requestCenter.utils";
+import { REQUEST_TYPE_META } from "./requestCenter.utils";
+import { RequestTypePill } from "./RequestTypePill";
 
 export default function RequestCenterMyRequests({
   canReset,

@@ -50,5 +50,8 @@ jobs:
       - name: Install client dependencies
         run: npm install
 
+      - name: Run ESLint
+        run: npm run lint
+
       - name: Build production bundle
         run: npm run build

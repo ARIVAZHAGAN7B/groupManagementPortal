@@ -16,7 +16,7 @@ import { useRealtimeEvents } from "../../hooks/useRealtimeEvents";
 import { REALTIME_EVENTS } from "../../lib/realtime";
 import { useGetDashboardSummaryQuery } from "../../store/api/sharedApi";
 import StudentGroupHero from "../components/groups/StudentGroupHero";
-import { useAuth } from "../../utils/AuthContext";
+import { useAuth } from "../../utils/useAuth";
 
 const formatNumber = (value) => (Number(value) || 0).toLocaleString();
 const clampPercent = (value) => Math.max(0, Math.min(100, Number(value) || 0));
@@ -202,24 +202,27 @@ const GroupMetaItem = ({ label, value, valueClassName = "text-slate-900" }) => (
   </div>
 );
 
-const QuickStatCard = ({ icon: Icon, label, value, iconClassName, className = "" }) => (
-  <SurfaceCard className={`p-4 ${className}`}>
-    <div className="group flex items-center gap-3">
-      <div
-        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-transform duration-200 group-hover:scale-105 ${iconClassName}`}
-      >
-        <Icon sx={{ fontSize: 22 }} />
-      </div>
-      <div className="min-w-0">
-        <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500">
-          {label}
+const QuickStatCard = ({ icon, label, value, iconClassName, className = "" }) => {
+  const Icon = icon;
+  return (
+    <SurfaceCard className={`p-4 ${className}`}>
+      <div className="group flex items-center gap-3">
+        <div
+          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-transform duration-200 group-hover:scale-105 ${iconClassName}`}
+        >
+          <Icon sx={{ fontSize: 22 }} />
         </div>
-        <div className="mt-1 text-xl font-bold text-slate-900">{value}</div>
+        <div className="min-w-0">
+          <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500">
+            {label}
+          </div>
+          <div className="mt-1 text-xl font-bold text-slate-900">{value}</div>
+        </div>
+        <ChevronRightRoundedIcon className="ml-auto text-slate-300 transition-colors duration-200 group-hover:text-[#004ac6]" />
       </div>
-      <ChevronRightRoundedIcon className="ml-auto text-slate-300 transition-colors duration-200 group-hover:text-[#004ac6]" />
-    </div>
-  </SurfaceCard>
-);
+    </SurfaceCard>
+  );
+};
 
 const EligibilityCountCard = ({ individualCount, groupCount }) => (
   <SurfaceCard className="p-4">

@@ -52,7 +52,15 @@ export default function GroupManagementPage() {
   };
 
   useEffect(() => {
-    load();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void load();
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const tierOptions = GROUP_TIER_OPTIONS;

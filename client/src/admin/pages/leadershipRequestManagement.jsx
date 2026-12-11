@@ -5,7 +5,7 @@ import { useDebouncedValue } from "../../hooks/useDebouncedValue";
 import { useRealtimeEvents } from "../../hooks/useRealtimeEvents";
 import { REALTIME_EVENTS } from "../../lib/realtime";
 import { useGetAdminNotificationsQuery } from "../../store/api/sharedApi";
-import { useAuth } from "../../utils/AuthContext";
+import { useAuth } from "../../utils/useAuth";
 import {
   decideLeadershipRoleRequest,
   getAllPendingLeadershipRequests
@@ -74,7 +74,15 @@ export default function LeadershipRequestManagement() {
   }, [debouncedGroupFilter, debouncedQ, debouncedRequestedRoleFilter]);
 
   useEffect(() => {
-    void load();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void load();
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [load]);
   const handleRealtimeRefresh = useDebouncedCallback(() => {
     void load();

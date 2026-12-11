@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
 import GroupRoundedIcon from "@mui/icons-material/GroupRounded";
@@ -106,7 +106,8 @@ function StatCard({ label, value, accentClassName = "text-slate-900", meta = nul
   );
 }
 
-function DetailItem({ icon: Icon, label, value }) {
+function DetailItem({ icon, label, value }) {
+  const Icon = icon;
   return (
     <div className="flex items-start gap-3 rounded-xl border border-slate-100 bg-slate-50 px-3 py-3">
       <div className="mt-0.5 text-slate-400">
@@ -166,7 +167,7 @@ export default function StudentManagementDetail() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const load = async () => {
+  const load = useCallback(async () => {
     if (!studentId) {
       setError("Student id is missing");
       setProfile(null);
@@ -186,18 +187,29 @@ export default function StudentManagementDetail() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [studentId]);
 
   useEffect(() => {
-    load();
-  }, [studentId]);
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void load();
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [load]);
 
   const student = profile?.student || null;
   const summary = profile?.summary || null;
   const currentGroup = profile?.group_memberships?.current || summary?.group || null;
   const allGroupMemberships = profile?.group_memberships?.all || [];
   const allNetworkMemberships = profile?.team_memberships?.all || [];
-  const phaseTimeline = profile?.phase_timeline || [];
+  const phaseTimeline = useMemo(
+    () => (Array.isArray(profile?.phase_timeline) ? profile.phase_timeline : []),
+    [profile]
+  );
   const basePointHistory = profile?.base_points?.history || [];
   const phaseLabelCounts = useMemo(() => {
     const counts = new Map();
@@ -225,7 +237,7 @@ export default function StudentManagementDetail() {
         ) : null}
       </div>
     ),
-    [currentGroup?.group_tier, student?.student_id, summary?.this_phase_eligibility?.phase_name]
+    [currentGroup, student, summary]
   );
 
   const heroActions = (

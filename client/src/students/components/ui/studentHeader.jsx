@@ -11,7 +11,7 @@ import {
   useGetProfileQuery,
   useGetStudentMembershipQuery
 } from "../../../store/api/sharedApi";
-import { useAuth } from "../../../utils/AuthContext";
+import { useAuth } from "../../../utils/useAuth";
 
 const PHASE_END_HOUR = 18;
 

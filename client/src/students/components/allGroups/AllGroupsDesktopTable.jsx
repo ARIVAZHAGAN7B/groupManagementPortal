@@ -8,8 +8,7 @@ import AllGroupsFilters from "./AllGroupsFilters";
 import {
   formatEligibilityLabel,
   formatPoints,
-  formatRankValue,
-  formatVacancyCount
+  formatRankValue
 } from "./allGroups.constants";
 
 function SortIndicator({ active = false, direction = null }) {

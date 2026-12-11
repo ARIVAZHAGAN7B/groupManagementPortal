@@ -96,12 +96,28 @@ export default function TierChangeRequestManagement() {
   };
 
   useEffect(() => {
-    loadPhases();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void loadPhases();
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
-    if (!selectedPhaseId) return;
-    loadPhaseTierData(selectedPhaseId);
+    if (!selectedPhaseId) return undefined;
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void loadPhaseTierData(selectedPhaseId);
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [selectedPhaseId]);
 
   const savedByGroup = useMemo(
@@ -119,13 +135,16 @@ export default function TierChangeRequestManagement() {
     [previewRows, savedByGroup]
   );
 
-  useEffect(() => {
+  const [prevMergedRows, setPrevMergedRows] = useState(mergedRows);
+
+  if (prevMergedRows !== mergedRows) {
+    setPrevMergedRows(mergedRows);
     const nextSelections = {};
     mergedRows.forEach((row) => {
       nextSelections[String(row.group_id)] = getInitialAction(row);
     });
     setSelectedActions(nextSelections);
-  }, [mergedRows]);
+  }
 
   const statusOptions = useMemo(
     () =>

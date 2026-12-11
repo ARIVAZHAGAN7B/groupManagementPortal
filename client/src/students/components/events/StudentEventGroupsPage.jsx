@@ -95,8 +95,31 @@ export default function StudentEventGroupsPage() {
     }
   }, [eventId]);
 
+  const [prevEventId, setPrevEventId] = useState(eventId);
+
+  if (prevEventId !== eventId) {
+    setPrevEventId(eventId);
+    setTeamForm(EMPTY_EVENT_GROUP_FORM);
+    setCreateModalOpen(false);
+    setInviteSearchQuery("");
+    setInviteSearchRows([]);
+    setInviteSearchLoading(false);
+    setSelectedInvitees([]);
+  }
+
+  const normalizedInviteQuery = String(inviteSearchQuery || "").trim();
+  const shouldSearchInvitees = Boolean(createModalOpen && eventId && normalizedInviteQuery);
+
   useEffect(() => {
-    load();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void load();
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [load]);
 
   useRealtimeEvents(
@@ -107,41 +130,23 @@ export default function StudentEventGroupsPage() {
   );
 
   useEffect(() => {
-    setTeamForm(EMPTY_EVENT_GROUP_FORM);
-    setCreateModalOpen(false);
-    setInviteSearchQuery("");
-    setInviteSearchRows([]);
-    setInviteSearchLoading(false);
-    setSelectedInvitees([]);
-  }, [eventId]);
-
-  useEffect(() => {
-    if (!createModalOpen || !eventId) {
-      setInviteSearchRows([]);
-      setInviteSearchLoading(false);
-      return undefined;
-    }
-
-    const normalizedQuery = String(inviteSearchQuery || "").trim();
-    if (!normalizedQuery) {
-      setInviteSearchRows([]);
-      setInviteSearchLoading(false);
+    if (!shouldSearchInvitees) {
       return undefined;
     }
 
     let cancelled = false;
-    setInviteSearchLoading(true);
 
     const timeoutId = window.setTimeout(async () => {
+      setInviteSearchLoading(true);
       try {
         const rows = await searchEventRegistrationCandidates(eventId, {
-          q: normalizedQuery,
+          q: normalizedInviteQuery,
           limit: 10
         });
         if (!cancelled) {
           setInviteSearchRows(Array.isArray(rows) ? rows : []);
         }
-      } catch (_error) {
+      } catch {
         if (!cancelled) {
           setInviteSearchRows([]);
         }
@@ -156,7 +161,7 @@ export default function StudentEventGroupsPage() {
       cancelled = true;
       window.clearTimeout(timeoutId);
     };
-  }, [createModalOpen, eventId, inviteSearchQuery]);
+  }, [eventId, normalizedInviteQuery, shouldSearchInvitees]);
 
   const myActiveMembershipInEvent = useMemo(
     () =>
@@ -357,9 +362,10 @@ export default function StudentEventGroupsPage() {
   }, [event?.max_members]);
 
   const visibleInviteSearchRows = useMemo(() => {
+    if (!shouldSearchInvitees) return [];
     const selectedIds = new Set(selectedInvitees.map((row) => String(row.student_id)));
     return inviteSearchRows.filter((row) => !selectedIds.has(String(row.student_id)));
-  }, [inviteSearchRows, selectedInvitees]);
+  }, [inviteSearchRows, selectedInvitees, shouldSearchInvitees]);
 
   const handleAddInvitee = useCallback(
     (student) => {
@@ -605,7 +611,7 @@ export default function StudentEventGroupsPage() {
         <EventGroupCreateModal
           event={event}
           eventActive={eventActive}
-          inviteSearchLoading={inviteSearchLoading}
+          inviteSearchLoading={shouldSearchInvitees && inviteSearchLoading}
           inviteSearchQuery={inviteSearchQuery}
           inviteSearchRows={visibleInviteSearchRows}
           maxInviteeCount={maxInviteeCount}

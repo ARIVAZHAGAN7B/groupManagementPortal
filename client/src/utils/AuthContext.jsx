@@ -1,9 +1,8 @@
-import React, { createContext, useContext, useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { API_BASE_URL, api, clearClientCache } from "../lib/api";
 import { connectRealtime, disconnectRealtime } from "../lib/realtime";
-
-const AuthContext = createContext(null);
+import { AuthContext } from "./useAuth";
 
 const AUTH_SESSION_MESSAGES = new Set(["Not authenticated", "Invalid or expired token"]);
 
@@ -74,7 +73,7 @@ export const AuthProvider = ({ children }) => {
       const nextUser = normalizeUser(res.data);
       setUserState(nextUser);
       return nextUser;
-    } catch (e) {
+    } catch {
       setUserState(null);
       return null;
     } finally {
@@ -83,7 +82,15 @@ export const AuthProvider = ({ children }) => {
   };
 
   useEffect(() => {
-    refreshUser();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void refreshUser();
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -177,7 +184,9 @@ export const AuthProvider = ({ children }) => {
         logout: async () => {
           try {
             await axios.post(`${API_BASE_URL}/api/auth/logout`, {}, { withCredentials: true });
-          } catch {}
+          } catch {
+            /* ignore logout network errors */
+          }
           clearUserSession(logoutTimerRef, setUserState);
         },
       }}
@@ -185,10 +194,4 @@ export const AuthProvider = ({ children }) => {
       {children}
     </AuthContext.Provider>
   );
-};
-
-export const useAuth = () => {
-  const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error("useAuth must be used inside AuthProvider");
-  return ctx;
 };

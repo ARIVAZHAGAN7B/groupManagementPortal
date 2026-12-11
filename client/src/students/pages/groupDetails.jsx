@@ -8,7 +8,7 @@ import { fetchGroupMembers } from "../../service/membership.api";
 import { applyJoinRequest, getStudentIdByUserId } from "../../service/joinRequests.api";
 import { fetchAllPhases } from "../../service/phase.api";
 import { fetchGroupEligibilitySummary } from "../../service/eligibility.api";
-import { getMissingLeadershipRoles } from "../../shared/components/LeadershipGapChips";
+import { getMissingLeadershipRoles } from "../../shared/utils/leadershipRoles";
 import StudentGroupHero from "../components/groups/StudentGroupHero";
 import MyGroupEligibilitySection from "../components/myGroup/MyGroupEligibilitySection";
 import MyGroupMembersSection from "../components/myGroup/MyGroupMembersSection";
@@ -56,11 +56,25 @@ const GroupDetails = () => {
     }
   };
 
-  useEffect(() => {
-    load();
+  const [prevId, setPrevId] = useState(id);
+
+  if (prevId !== id) {
+    setPrevId(id);
     setActiveTab("members");
     setEligibility([]);
     setEligibilityErr("");
+  }
+
+  useEffect(() => {
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void load();
+      }
+    });
+    return () => {
+      active = false;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
@@ -144,8 +158,16 @@ const GroupDetails = () => {
   };
 
   useEffect(() => {
-    if (activeTab !== "eligibility") return;
-    loadEligibility();
+    if (activeTab !== "eligibility") return undefined;
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void loadEligibility();
+      }
+    });
+    return () => {
+      active = false;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTab, id]);
 

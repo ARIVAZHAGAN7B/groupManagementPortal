@@ -59,6 +59,7 @@ const menuSections = [
 ];
 
 const utilityItems = [
+  { name: "Support Triage Queue", path: "/support-triage", icon: Icons.Requests },
   { name: "Help & Support", path: "/support", icon: HelpOutlineRoundedIcon },
   { name: "Settings", icon: SettingsOutlinedIcon, path: "/settings" },
 ];

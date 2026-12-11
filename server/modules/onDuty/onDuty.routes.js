@@ -3,6 +3,7 @@ const express = require("express");
 const controller = require("./onDuty.controller");
 const { authenticate } = require("../../middlewares/auth.middleware");
 const { authorize } = require("../../middlewares/role.middleware");
+const { rateLimiters } = require("../../middlewares/rateLimit.middleware");
 
 const router = express.Router();
 
@@ -42,6 +43,7 @@ router.get(
 router.post(
   "/team/:teamId/apply",
   authorize("STUDENT", "CAPTAIN"),
+  rateLimiters.onDutyUpload,
   controller.submitRequest
 );
 

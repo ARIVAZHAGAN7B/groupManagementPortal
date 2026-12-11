@@ -25,8 +25,11 @@ const chat = async (req, res) => {
 
 const getSuggestions = async (req, res) => {
   try {
-    const userContext = await supportService.getUserContext(req.user);
-    const suggestions = supportService.getSuggestionsForUser(userContext);
+    const [userContext, globalContext] = await Promise.all([
+      supportService.getUserContext(req.user),
+      supportService.getGlobalContext()
+    ]);
+    const suggestions = supportService.getSuggestionsForUser(userContext, globalContext);
     return res.status(200).json({
       success: true,
       suggestions,
